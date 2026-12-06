@@ -2,7 +2,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { Loader2 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
-import { supabaseConfigured } from '@/lib/supabase'
+import { configProblems, supabaseConfigured } from '@/lib/supabase'
 import { StudentLayout } from '@/components/layout/StudentLayout'
 import Login from '@/pages/auth/Login'
 import Register from '@/pages/auth/Register'
@@ -50,7 +50,15 @@ function SetupNotice() {
     <div className="grid min-h-screen place-items-center bg-surface p-6">
       <div className="max-w-lg rounded-2xl border border-line bg-white p-8 shadow-card">
         <h1 className="font-display text-2xl font-bold text-navy">Connect Supabase</h1>
-        <p className="mt-2 text-ink-muted">Copy <code>.env.example</code> to <code>.env</code> and add your project's URL and anon key, then restart <code>npm run dev</code>. See README.md.</p>
+        <p className="mt-2 text-ink-muted">This build was made without its Supabase settings:</p>
+        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm font-medium text-red-700">
+          {configProblems.map((p) => <li key={p}>{p}</li>)}
+        </ul>
+        <p className="mt-4 text-sm text-ink-muted">
+          In Vercel open this project → Settings → Environment Variables, add both values for Production,
+          then Deployments → ⋯ → <b>Redeploy</b>. The values are read when the site is built, so a redeploy is required after any change.
+          Locally, put them in <code>.env</code> and restart <code>npm run dev</code>.
+        </p>
       </div>
     </div>
   )
