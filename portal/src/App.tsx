@@ -65,7 +65,7 @@ function HomeRedirect() {
 }
 
 function RequireAdmin({ children }: { children: ReactNode }) {
-  const { user, roles, loading } = useAuth()
+  const { user, roles, loading, signOut } = useAuth()
   const location = useLocation()
   if (loading) return <FullScreenLoader />
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
@@ -74,8 +74,11 @@ function RequireAdmin({ children }: { children: ReactNode }) {
       <div className="grid min-h-screen place-items-center bg-surface p-6 text-center">
         <div className="max-w-md space-y-3">
           <h1 className="font-display text-2xl font-bold text-navy">Administrators only</h1>
-          <p className="text-ink-muted">This account doesn’t have admin access. Ask the academy’s administrator to give you the admin role.</p>
-          <a href="/student" className="inline-block font-semibold text-brand hover:underline">Go to the student dashboard</a>
+          <p className="text-ink-muted">You’re signed in as <b className="text-navy">{user.email}</b>, which doesn’t have admin access. Ask the academy’s super admin to make this account an admin, or sign in with the admin account.</p>
+          <div className="flex justify-center gap-5">
+            <button type="button" className="font-semibold text-brand hover:underline" onClick={async () => { await signOut(); window.location.assign('/login') }}>Sign in with another account</button>
+            <a href="/student" className="font-semibold text-brand hover:underline">Student dashboard</a>
+          </div>
         </div>
       </div>
     )
