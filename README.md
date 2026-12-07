@@ -3,10 +3,13 @@
 Quality Education Without Boundaries — LMS, CBT practice and tutor marketplace for
 LifeChanger Online Academy, Jos (LifeChangerTutors.com).
 
-| Folder | What it is | Vercel project settings |
+Everything is **one Vercel project** with Root Directory `portal`, Framework *Vite*, and the env vars
+`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+
+| URL | What it is | Source |
 |---|---|---|
-| `website/` | Public marketing site (static HTML, no build) | Root Directory `website`, Framework *Other*, no build command |
-| `portal/` | Student portal — React + TypeScript + Tailwind + Supabase | Root Directory `portal`, Framework *Vite*; env vars `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` |
+| `/` | Public landing page (static HTML) | `portal/public/index.html`, `art.js`, `photos/` |
+| `/login`, `/register`, `/student/*` | Student portal — React + TypeScript + Tailwind + Supabase | `portal/app.html`, `portal/src/` |
 
 Database migrations and seed data live in `portal/supabase/`. Setup steps: `portal/README.md`.
 

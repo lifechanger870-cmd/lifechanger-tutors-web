@@ -5,6 +5,13 @@ database it needs: accounts and roles, the academic catalogue, per-purchase acce
 lesson progress, CBT exams with server-side marking, tutor bookings (read side), payments (read side),
 notifications and certificates — all protected by Row Level Security.
 
+## 0. How the site is laid out
+
+- `public/index.html` is the public landing page, served at `/`. It is plain HTML: edit it directly.
+- `app.html` + `src/` is the React portal, served at `/login`, `/register` and `/student/*`
+  (`vercel.json` rewrites those paths to `app.html`; `vite.config.ts` does the same in `npm run dev`).
+- The landing page's Log in / Register buttons go to `/login` and `/register`.
+
 ## 1. Set up Supabase
 
 1. Create a project at supabase.com (choose a region close to Nigeria, e.g. `eu-west`).
@@ -24,11 +31,11 @@ notifications and certificates — all protected by Row Level Security.
 ```bash
 cp .env.example .env      # add your project URL and anon key (Settings → API)
 npm install
-npm run dev               # http://localhost:5173
+npm run dev               # http://localhost:5173 (landing) and /login, /student (portal)
 ```
 
-`npm run build` produces `dist/` for Netlify, Vercel or Cloudflare Pages (set the same two env vars there
-and add a rewrite of `/*` to `/index.html`).
+`npm run build` produces `dist/` for Netlify, Vercel or Cloudflare Pages (set the same two env vars there;
+`vercel.json` already holds the rewrites).
 
 ## 3. What works now
 
