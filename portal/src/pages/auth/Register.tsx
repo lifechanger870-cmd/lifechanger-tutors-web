@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { MailCheck } from 'lucide-react'
-import { supabase } from '@/lib/supabase'
+import { authErrorMessage, supabase } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
 import { Button } from '@/components/ui/button'
 import { Field, Input, Select } from '@/components/ui/input'
@@ -45,7 +45,7 @@ export default function Register() {
       },
     })
     setBusy(false)
-    if (error) { setError(error.message); return }
+    if (error) { setError(authErrorMessage(error.message)); return }
     if (data.session) navigate('/student', { replace: true })
     else setSentTo(form.email)
   }

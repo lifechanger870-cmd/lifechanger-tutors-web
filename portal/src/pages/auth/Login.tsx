@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { supabase } from '@/lib/supabase'
+import { authErrorMessage, supabase } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
 import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/input'
@@ -26,13 +26,13 @@ export default function Login() {
     if (mode === 'reset') {
       const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/student/settings` })
       setBusy(false)
-      if (error) setError(error.message)
+      if (error) setError(authErrorMessage(error.message))
       else { toast.success('Check your email for a link to reset your password.'); setMode('login') }
       return
     }
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     setBusy(false)
-    if (error) setError(error.message === 'Invalid login credentials' ? 'That email and password don’t match an account.' : error.message)
+    if (error) setError(error.message === 'Invalid login credentials' ? 'That email and password don’t match an account.' : authErrorMessage(error.message))
     else navigate(from, { replace: true })
   }
 
