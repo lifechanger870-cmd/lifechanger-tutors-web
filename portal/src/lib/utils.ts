@@ -50,3 +50,10 @@ export function errorMessage(e: unknown) {
   if (e && typeof e === 'object' && 'message' in e) return String((e as { message: unknown }).message)
   return 'Something went wrong. Please try again.'
 }
+
+/** Accepts a YouTube link in any common form (watch, youtu.be, shorts, embed) or a bare ID, and returns the ID. */
+export function youtubeId(ref: string) {
+  const s = ref.trim()
+  const m = s.match(/(?:youtu\.be\/|[?&]v=|\/(?:embed|shorts|live|v)\/)([\w-]{11})/)
+  return m ? m[1] : s
+}

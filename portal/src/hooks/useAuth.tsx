@@ -17,13 +17,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [roles, setRoles] = useState<AppRole[]>([])
   const [loading, setLoading] = useState(true)
+  // whose roles are loaded, so a fresh sign-in counts as loading until its roles arrive
+  const [rolesFor, setRolesFor] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
     const loadRoles = async (s: Session | null) => {
-      if (!s) { setRoles([]); return }
+      if (!s) { setRoles([]); setRolesFor(null); return }
       const { data } = await supabase.from('user_roles').select('role').eq('user_id', s.user.id)
-      if (active) setRoles((data ?? []).map((r) => r.role as AppRole))
+      if (active) { setRoles((data ?? []).map((r) => r.role as AppRole)); setRolesFor(s.user.id) }
     }
     supabase.auth.getSession().then(async ({ data }) => {
       if (!active) return
@@ -43,7 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     session,
     user: session?.user ?? null,
     roles,
-    loading,
+    loading: loading || (!!session && rolesFor !== session.user.id),
     signOut: async () => { await supabase.auth.signOut() },
   }
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

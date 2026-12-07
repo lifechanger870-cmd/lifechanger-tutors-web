@@ -1,3 +1,4 @@
+import { youtubeId } from '@/lib/utils'
 import { useEffect, useRef, useState } from 'react'
 import type { LessonMedia } from '@/lib/types'
 
@@ -63,7 +64,7 @@ export function VideoPlayer({ media, startAt, onProgress, onEnded }: Props) {
 
   if (media.provider !== 'url') {
     const src = media.provider === 'youtube'
-      ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(media.video_ref)}?rel=0&modestbranding=1`
+      ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(youtubeId(media.video_ref))}?rel=0&modestbranding=1`
       : media.provider === 'bunny'
         ? `https://iframe.mediadelivery.net/embed/${media.video_ref}?autoplay=false`
         : `https://player.mux.com/${encodeURIComponent(media.video_ref)}`

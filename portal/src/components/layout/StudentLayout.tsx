@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   Award, Bell, BookOpen, CalendarClock, ClipboardList, CreditCard, FileText, LayoutDashboard, LogOut,
-  Menu, MonitorPlay, Search, Settings, Trophy, User, UserSearch, Wallet, X,
+  Menu, MonitorPlay, Search, Settings, ShieldCheck, Trophy, User, UserSearch, Wallet, X,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useNotifications, useProfile } from '@/hooks/queries'
@@ -27,7 +27,7 @@ const NAV = [
 ]
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
-  const { signOut } = useAuth()
+  const { signOut, roles } = useAuth()
   const navigate = useNavigate()
   const unread = useNotifications().data?.filter((n) => !n.read_at).length ?? 0
   return (
@@ -54,6 +54,11 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           )}
         </NavLink>
       ))}
+      {roles.includes('admin') && (
+        <Link to="/admin" onClick={onNavigate} className="mt-2 flex min-h-[42px] items-center gap-3 rounded-xl px-3 text-sm font-semibold text-[#9BE04A] hover:bg-white/5">
+          <ShieldCheck className="h-[18px] w-[18px]" aria-hidden /> Admin dashboard
+        </Link>
+      )}
       <button
         type="button"
         onClick={async () => { await signOut(); navigate('/login') }}

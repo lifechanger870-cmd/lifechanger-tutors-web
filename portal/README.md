@@ -1,4 +1,4 @@
-# LifeChanger Tutors — Student Portal (Phase 2)
+# LifeChanger Tutors — Student Portal & Admin Dashboard
 
 React + TypeScript + Tailwind + Supabase. This package contains the **student dashboard** and the
 database it needs: accounts and roles, the academic catalogue, per-purchase access entitlements,
@@ -8,7 +8,7 @@ notifications and certificates — all protected by Row Level Security.
 ## 0. How the site is laid out
 
 - `public/index.html` is the public landing page, served at `/`. It is plain HTML: edit it directly.
-- `app.html` + `src/` is the React portal, served at `/login`, `/register` and `/student/*`
+- `app.html` + `src/` is the React portal, served at `/login`, `/register`, `/student/*` and `/admin/*`
   (`vercel.json` rewrites those paths to `app.html`; `vite.config.ts` does the same in `npm run dev`).
 - The landing page's Log in / Register buttons go to `/login` and `/register`.
 
@@ -20,11 +20,38 @@ notifications and certificates — all protected by Row Level Security.
 3. Run the database files **in this order** (SQL editor, or `supabase db push` with the CLI):
    - `supabase/migrations/20261204000001_core.sql`
    - `supabase/migrations/20261204000002_cbt.sql`
+   - `supabase/migrations/20261207000003_admin.sql`
    - `supabase/seed.sql` — programmes, classes, subjects, the three plans, plus **demo** courses,
      lessons and a 10-question JAMB Maths practice test so you can try everything.
 4. Optional, development only: sign up a test student in the app, put its email into
    `supabase/dev/demo_student_data.sql` and run it. It adds two independent entitlements
    (Physics ending in 5 days, English for 120 days), some progress, a booking, payments and notifications.
+
+   The quick way: paste `supabase/setup_all.sql` (everything above in one file) into the SQL editor and Run.
+   A database set up before the admin dashboard existed only needs `supabase/admin_setup.sql`
+   (safe to run more than once).
+5. **Make the first administrator:** sign up on the portal, then in the SQL editor run
+   (with your email):
+   ```sql
+   insert into public.user_roles (user_id, role)
+   select id, 'admin' from auth.users where lower(email) = lower('you@example.com')
+   on conflict do nothing;
+   ```
+   Sign out and back in; you land on `/admin`. Further admins can be made from *Students → Make admin*.
+
+## Admin dashboard (`/admin`)
+
+- **Overview** — students, active access, revenue, expiring access, CBT activity, monthly charts.
+- **Students & Parents** — search everyone; open a person to grant a plan or a course, extend,
+  suspend, restore or revoke access, see progress, CBT results and payments, or make them an admin.
+- **Payments → Record a payment** — for Paystack-link, transfer or cash payments: enter the student's
+  email, what they paid for, amount and reference. It logs the payment and unlocks access immediately
+  (duplicate references are refused). Replaced by automatic confirmation once the Paystack webhook is on.
+- **Courses & Lessons** — create courses, modules and lessons (YouTube / MP4 / Bunny / Mux video),
+  reorder, upload notes and past questions (private bucket), cover images, publish or unpublish.
+- **CBT Exams** — create timed tests, add questions with the correct answer and explanation, publish.
+- **Plans & Pricing**, **Activity Log** (every admin action on access and payments).
+- Every admin action is checked in the database (`has_role('admin')` / RLS), not just hidden in the UI.
 
 ## 2. Run the app
 
