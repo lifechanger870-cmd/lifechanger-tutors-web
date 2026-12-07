@@ -27,6 +27,14 @@
     {
       "source": "/admin/:path*",
       "destination": "/app.html"
+    },
+    {
+      "source": "/instructor",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/instructor/:path*",
+      "destination": "/app.html"
     }
   ],
   "headers": [

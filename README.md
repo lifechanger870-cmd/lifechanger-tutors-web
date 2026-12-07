@@ -17,6 +17,7 @@ Database migrations and seed data live in `portal/supabase/`. Setup steps: `port
 1. Brand, public website — **done** (`website/`)
 2. Student dashboard, LMS, CBT — **done** (`portal/`)
    + Admin dashboard: students, access, manual payments, courses, CBT, plans — **done** (`portal/`, `/admin`)
+   + Instructor dashboard: assigned courses, lessons, materials, CBT, student progress — **done** (`/instructor`)
 3. Tutor marketplace
 4. Paystack payments, commissions, payouts
 5. Assignments, certificates

@@ -8,7 +8,7 @@ notifications and certificates — all protected by Row Level Security.
 ## 0. How the site is laid out
 
 - `public/index.html` is the public landing page, served at `/`. It is plain HTML: edit it directly.
-- `app.html` + `src/` is the React portal, served at `/login`, `/register`, `/student/*` and `/admin/*`
+- `app.html` + `src/` is the React portal, served at `/login`, `/register`, `/student/*`, `/admin/*` and `/instructor/*`
   (`vercel.json` rewrites those paths to `app.html`; `vite.config.ts` does the same in `npm run dev`).
 - The landing page's Log in / Register buttons go to `/login` and `/register`.
 
@@ -22,6 +22,7 @@ notifications and certificates — all protected by Row Level Security.
    - `supabase/migrations/20261204000002_cbt.sql`
    - `supabase/migrations/20261207000003_admin.sql`
    - `supabase/migrations/20261207000004_super_admin.sql`
+   - `supabase/migrations/20261208000005_instructors.sql`
    - `supabase/seed.sql` — programmes, classes, subjects, the three plans, plus **demo** courses,
      lessons and a 10-question JAMB Maths practice test so you can try everything.
 4. Optional, development only: sign up a test student in the app, put its email into
@@ -56,6 +57,19 @@ notifications and certificates — all protected by Row Level Security.
   and nobody can remove the super admin from the dashboard.
 - **Plans & Pricing**, **Activity Log** (every admin action on access and payments).
 - Every admin action is checked in the database (`has_role('admin')` / RLS), not just hidden in the UI.
+
+## Instructor dashboard (`/instructor`)
+
+An admin opens a course (*Courses & Lessons → course → Instructors*) and adds the instructor by the email
+they registered with. The instructor then sees that course at `/instructor` and can:
+
+- add, edit, reorder and delete modules and lessons, with YouTube / MP4 / Bunny / Mux videos;
+- upload notes, past questions and study guides (private bucket, `<course_id>/<file>`);
+- create, edit and publish CBT tests for their courses;
+- follow each student's lesson progress, last activity and CBT scores.
+
+They cannot change prices, publish or delete courses, see payments or other courses — enforced by
+RLS and the `is_course_instructor()` check in the database, not just the UI.
 
 ## 2. Run the app
 

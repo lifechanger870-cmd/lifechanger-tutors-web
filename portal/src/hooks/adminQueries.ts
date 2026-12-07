@@ -207,3 +207,29 @@ export function useAddAdmin() {
   const done = useInvalidateAdmin()
   return useMutation({ mutationFn: (email: string) => unwrap<string>(supabase.rpc('admin_add_admin', { _email: email })), onSuccess: done })
 }
+
+// ───────── instructors ─────────
+export interface InstructorCourse {
+  id: string; slug: string; title: string; is_published: boolean; thumbnail_url: string | null; modules: number; lessons: number
+  lessons_without_video: number; materials: number; tests: number; students: number; avg_completion: number; updated_at: string
+}
+export const useInstructorCourses = (enabled = true) => useQuery({
+  queryKey: ['admin', 'instructor-courses'], enabled,
+  queryFn: () => unwrap<InstructorCourse[]>(supabase.rpc('instructor_courses')),
+})
+export const useCourseStudents = (courseId: string | undefined) => useQuery({
+  queryKey: ['admin', 'course-students', courseId], enabled: !!courseId,
+  queryFn: () => unwrap<{ user_id: string; full_name: string; class_name: string | null; completed: number; total: number; last_active: string | null; tests_taken: number; avg_score: number | null }[]>(
+    supabase.rpc('instructor_course_students', { _course: courseId! })),
+})
+export const useCourseInstructors = (courseId: string | undefined) => useQuery({
+  queryKey: ['admin', 'course-instructors', courseId], enabled: !!courseId,
+  queryFn: () => unwrap<{ user_id: string; full_name: string; email: string }[]>(supabase.rpc('admin_course_instructors', { _course: courseId! })),
+})
+export function useSetCourseInstructor() {
+  const done = useInvalidateAdmin()
+  return useMutation({
+    mutationFn: (v: { course: string; email: string; on: boolean }) => unwrap<string>(supabase.rpc('admin_set_course_instructor', { _course: v.course, _email: v.email, _on: v.on })),
+    onSuccess: done,
+  })
+}

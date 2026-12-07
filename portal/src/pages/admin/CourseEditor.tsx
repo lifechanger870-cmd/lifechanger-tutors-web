@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowDown, ArrowLeft, ArrowUp, FileText, ImagePlus, Pencil, Plus, Trash2, Upload, Video } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, FileText, ImagePlus, MonitorPlay, Pencil, Plus, Trash2, Upload, UserPlus, Video } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
-import { uploadFile, useAdminCourse, useAdminWrite, useCourseMaterials, useLookups, type AdminCourse, type AdminLesson, type AdminModule } from '@/hooks/adminQueries'
+import { uploadFile, useCourseInstructors, useSetCourseInstructor, useAdminCourse, useAdminWrite, useCourseMaterials, useLookups, type AdminCourse, type AdminLesson, type AdminModule } from '@/hooks/adminQueries'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -146,7 +146,7 @@ function LessonDialog({ courseId, draft, onClose }: { courseId: string; draft: L
   )
 }
 
-function Curriculum({ courseId, modules }: { courseId: string; modules: AdminModule[] }) {
+export function Curriculum({ courseId, modules }: { courseId: string; modules: AdminModule[] }) {
   const write = useAdminWrite()
   const [newModule, setNewModule] = useState('')
   const [lesson, setLesson] = useState<LessonDraft | null>(null)
@@ -226,7 +226,7 @@ function Curriculum({ courseId, modules }: { courseId: string; modules: AdminMod
   )
 }
 
-function Materials({ courseId, modules }: { courseId: string; modules: AdminModule[] }) {
+export function Materials({ courseId, modules }: { courseId: string; modules: AdminModule[] }) {
   const q = useCourseMaterials(courseId)
   const write = useAdminWrite()
   const [title, setTitle] = useState('')
@@ -282,6 +282,46 @@ function Materials({ courseId, modules }: { courseId: string; modules: AdminModu
   )
 }
 
+function Instructors({ courseId }: { courseId: string }) {
+  const q = useCourseInstructors(courseId)
+  const set = useSetCourseInstructor()
+  const [email, setEmail] = useState('')
+  const [removing, setRemoving] = useState<{ email: string; name: string } | null>(null)
+  const add = (e: FormEvent) => {
+    e.preventDefault()
+    set.mutate({ course: courseId, email: email.trim(), on: true }, { onSuccess: () => { toast.success('Instructor added — they’ll see this course on their instructor dashboard'); setEmail('') }, onError: (err) => toast.error(errorMessage(err)) })
+  }
+  return (
+    <Card>
+      <CardHeader title="Instructors" />
+      <CardBody className="space-y-4">
+        <p className="text-sm text-ink-muted">Instructors can add lessons, videos, notes and CBT tests to this course and follow its students’ progress. They can’t change the price, publish, or see payments.</p>
+        {(q.data ?? []).length > 0 && (
+          <ul className="divide-y divide-line rounded-2xl border border-line">
+            {(q.data ?? []).map((i) => (
+              <li key={i.user_id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                <span className="min-w-0 flex-1"><b>{i.full_name || i.email}</b><span className="ml-2 text-ink-muted">{i.email}</span></span>
+                <Button size="sm" variant="ghost" className="text-red-700" onClick={() => setRemoving({ email: i.email, name: i.full_name || i.email })}>Remove</Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <form onSubmit={add} className="flex flex-wrap items-end gap-3">
+          <div className="min-w-[240px] flex-1"><Field label="Instructor’s email" hint="They must register on the portal first."><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" /></Field></div>
+          <Button type="submit" variant="navy" loading={set.isPending && !removing}><UserPlus className="h-4 w-4" />Add instructor</Button>
+        </form>
+      </CardBody>
+      <Dialog open={!!removing} onClose={() => setRemoving(null)} title="Remove this instructor?">
+        <p className="text-ink-muted">{removing?.name} will no longer be able to edit this course. The lessons and files they added stay.</p>
+        <div className="mt-6 flex justify-end gap-3"><Button variant="outline" onClick={() => setRemoving(null)}>Cancel</Button>
+          <Button variant="danger" loading={set.isPending} onClick={() => removing && set.mutate({ course: courseId, email: removing.email, on: false }, {
+            onSuccess: () => { toast.success('Instructor removed'); setRemoving(null) }, onError: (e) => toast.error(errorMessage(e)),
+          })}>Remove</Button></div>
+      </Dialog>
+    </Card>
+  )
+}
+
 export default function CourseEditor() {
   const { id } = useParams()
   const isNew = id === 'new'
@@ -318,6 +358,8 @@ export default function CourseEditor() {
       <DetailsForm course={c} />
       {c && <Curriculum courseId={c.id} modules={c.course_modules} />}
       {c && <Materials courseId={c.id} modules={c.course_modules} />}
+      {c && <Instructors courseId={c.id} />}
+      {c && <Link to={`/admin/cbt/new?course=${c.id}`} className="inline-flex items-center gap-2 text-sm font-semibold text-brand hover:underline"><MonitorPlay className="h-4 w-4" />Create a CBT test for this course</Link>}
       <Dialog open={confirmDelete} onClose={() => setConfirmDelete(false)} title="Delete this course?">
         <p className="text-ink-muted">All its modules, lessons, files and student progress are deleted. Students who paid for it lose access. To hide it without losing anything, unpublish it instead.</p>
         <div className="mt-6 flex justify-end gap-3"><Button variant="outline" onClick={() => setConfirmDelete(false)}>Cancel</Button>

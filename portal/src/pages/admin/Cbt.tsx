@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, MonitorPlay, Pencil, Plus } from 'lucide-react'
 import { toast } from 'sonner'
-import { useAdminCourses, useAdminExams, useAdminWrite, useExamQuestions, useLookups, useSaveQuestion, type AdminExam, type AdminQuestion } from '@/hooks/adminQueries'
+import { useAdminCourses, useAdminExams, useInstructorCourses, useAdminWrite, useExamQuestions, useLookups, useSaveQuestion, type AdminExam, type AdminQuestion } from '@/hooks/adminQueries'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonClass } from '@/components/ui/button'
@@ -11,17 +11,23 @@ import { Dialog, Textarea } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState, ErrorState, PageHeader } from '@/components/States'
 import { errorMessage } from '@/lib/utils'
+import { usePortal } from '@/lib/portal'
 
 const BODIES = ['WAEC', 'NECO', 'JAMB', 'BECE', 'Common Entrance', 'IJMB', 'JUPEB', 'Post-UTME', 'Practice']
 
 export function CbtList() {
-  const q = useAdminExams()
+  const { base, isAdmin } = usePortal()
+  const all = useAdminExams()
+  const mine = useInstructorCourses(!isAdmin)
+  const myIds = new Set((mine.data ?? []).map((c) => c.id))
+  // instructors only list tests that belong to their courses (published tests of other courses are visible to them as students would see them)
+  const q = { ...all, data: isAdmin ? all.data : all.data?.filter((e) => e.course_id && myIds.has(e.course_id)), isLoading: all.isLoading || (!isAdmin && mine.isLoading) }
   return (
     <div>
       <PageHeader title="CBT Exams" subtitle="Timed practice tests. Questions and answers stay on the server — students only see answers after they submit."
-        action={<Link to="/admin/cbt/new" className={buttonClass('primary')}><Plus className="h-4 w-4" />New test</Link>} />
+        action={<Link to={`${base}/cbt/new`} className={buttonClass('primary')}><Plus className="h-4 w-4" />New test</Link>} />
       {q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : q.isLoading ? <Skeleton className="h-80" /> : (q.data ?? []).length === 0 ? (
-        <EmptyState icon={MonitorPlay} title="No tests yet" body="Create a test, add its questions, then publish it." action={<Link to="/admin/cbt/new" className={buttonClass('primary')}>New test</Link>} />
+        <EmptyState icon={MonitorPlay} title="No tests yet" body="Create a test, add its questions, then publish it." action={<Link to={`${base}/cbt/new`} className={buttonClass('primary')}>New test</Link>} />
       ) : (
         <Card className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-left text-sm">
@@ -29,7 +35,7 @@ export function CbtList() {
             <tbody className="divide-y divide-line">
               {(q.data ?? []).map((e) => (
                 <tr key={e.id} className="hover:bg-surface/60">
-                  <td className="px-5 py-3"><Link to={`/admin/cbt/${e.id}`} className="font-semibold text-navy hover:text-brand">{e.title}</Link></td>
+                  <td className="px-5 py-3"><Link to={`${base}/cbt/${e.id}`} className="font-semibold text-navy hover:text-brand">{e.title}</Link></td>
                   <td className="px-3">{e.exam_body}</td>
                   <td className="px-3 text-right tabular-nums">{e.questions[0]?.count ?? 0}</td>
                   <td className="px-3 text-right tabular-nums">{e.duration_minutes} min</td>
@@ -47,14 +53,21 @@ export function CbtList() {
 type ExamDraft = { title: string; exam_body: string; subject_id: string; course_id: string; description: string; duration_minutes: string; pass_mark: string; shuffle_questions: boolean }
 
 function ExamDetails({ exam }: { exam?: AdminExam }) {
+  const { base, isAdmin } = usePortal()
   const lookups = useLookups()
-  const courses = useAdminCourses()
+  const allCourses = useAdminCourses()
+  const mine = useInstructorCourses(!isAdmin)
+  const courseOptions = isAdmin ? (allCourses.data ?? []) : (mine.data ?? [])
   const write = useAdminWrite()
   const navigate = useNavigate()
-  const [d, setD] = useState<ExamDraft>({ title: '', exam_body: 'WAEC', subject_id: '', course_id: '', description: '', duration_minutes: '30', pass_mark: '50', shuffle_questions: true })
+  const [d, setD] = useState<ExamDraft>({ title: '', exam_body: 'WAEC', subject_id: '', course_id: isAdmin ? '' : (mine.data?.[0]?.id ?? ''), description: '', duration_minutes: '30', pass_mark: '50', shuffle_questions: true })
   useEffect(() => {
     if (exam) setD({ title: exam.title, exam_body: exam.exam_body, subject_id: exam.subject_id ?? '', course_id: exam.course_id ?? '', description: exam.description ?? '', duration_minutes: String(exam.duration_minutes), pass_mark: String(exam.pass_mark), shuffle_questions: exam.shuffle_questions })
   }, [exam])
+  // new test: preselect ?course=… (from a course page), or an instructor's first course
+  const [params] = useSearchParams()
+  const preset = params.get('course') ?? (isAdmin ? '' : mine.data?.[0]?.id ?? '')
+  useEffect(() => { if (!exam && preset) setD((p) => (p.course_id ? p : { ...p, course_id: preset })) }, [exam, preset])
   const set = <K extends keyof ExamDraft>(k: K, v: ExamDraft[K]) => setD((p) => ({ ...p, [k]: v }))
 
   const save = (e: FormEvent) => {
@@ -62,7 +75,7 @@ function ExamDetails({ exam }: { exam?: AdminExam }) {
     const values = { title: d.title.trim(), exam_body: d.exam_body, subject_id: d.subject_id || null, course_id: d.course_id || null, description: d.description || null, duration_minutes: Number(d.duration_minutes), pass_mark: Number(d.pass_mark), shuffle_questions: d.shuffle_questions }
     if (exam) write.mutate({ table: 'examinations', action: 'update', values, match: { id: exam.id } }, { onSuccess: () => toast.success('Test saved'), onError: (err) => toast.error(errorMessage(err)) })
     else write.mutate({ table: 'examinations', action: 'insert', values, returning: true }, {
-      onSuccess: (row) => { toast.success('Test created — now add questions'); navigate(`/admin/cbt/${(row as { id: string }).id}`, { replace: true }) },
+      onSuccess: (row) => { toast.success('Test created — now add questions'); navigate(`${base}/cbt/${(row as { id: string }).id}`, { replace: true }) },
       onError: (err) => toast.error(errorMessage(err)),
     })
   }
@@ -77,8 +90,11 @@ function ExamDetails({ exam }: { exam?: AdminExam }) {
           <Field label="Subject (optional)"><Select value={d.subject_id} onChange={(e) => set('subject_id', e.target.value)}><option value="">None</option>{(lookups.data?.subjects ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>
           <Field label="Time allowed (minutes)"><Input type="number" min={1} max={600} required value={d.duration_minutes} onChange={(e) => set('duration_minutes', e.target.value)} /></Field>
           <Field label="Pass mark (%)"><Input type="number" min={0} max={100} required value={d.pass_mark} onChange={(e) => set('pass_mark', e.target.value)} /></Field>
-          <Field label="Who can take it" hint="Linked to a course: only students with access to that course. Otherwise: any student with an active plan.">
-            <Select value={d.course_id} onChange={(e) => set('course_id', e.target.value)}><option value="">Any subscribed student</option>{(courses.data ?? []).map((c) => <option key={c.id} value={c.id}>Students of {c.title}</option>)}</Select>
+          <Field label="Who can take it" hint={isAdmin ? 'Linked to a course: only students with access to that course. Otherwise: any student with an active plan.' : 'Tests belong to one of your courses; its students can take them.'}>
+            <Select required={!isAdmin} value={d.course_id} onChange={(e) => set('course_id', e.target.value)}>
+              <option value="">{isAdmin ? 'Any subscribed student' : 'Choose your course…'}</option>
+              {courseOptions.map((c) => <option key={c.id} value={c.id}>Students of {c.title}</option>)}
+            </Select>
           </Field>
           <label className="flex items-center gap-2 self-end pb-3 text-sm font-medium"><input type="checkbox" checked={d.shuffle_questions} onChange={(e) => set('shuffle_questions', e.target.checked)} className="h-4 w-4 accent-brand" />Shuffle question order for each student</label>
           <div className="md:col-span-2"><Field label="Instructions (optional)"><Textarea rows={3} value={d.description} onChange={(e) => set('description', e.target.value)} /></Field></div>
@@ -136,6 +152,7 @@ function QuestionDialog({ examId, draft, onClose }: { examId: string; draft: QDr
 }
 
 export function CbtEditor() {
+  const { base } = usePortal()
   const { id } = useParams()
   const isNew = id === 'new'
   const exams = useAdminExams()
@@ -159,7 +176,7 @@ export function CbtEditor() {
 
   return (
     <div className="space-y-6">
-      <Link to="/admin/cbt" className="inline-flex items-center gap-2 text-sm font-semibold text-brand hover:underline"><ArrowLeft className="h-4 w-4" />All tests</Link>
+      <Link to={`${base}/cbt`} className="inline-flex items-center gap-2 text-sm font-semibold text-brand hover:underline"><ArrowLeft className="h-4 w-4" />All tests</Link>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-extrabold sm:text-3xl">{exam?.title ?? 'New test'}</h1>

@@ -34,6 +34,11 @@ import AdminPlans from '@/pages/admin/Plans'
 import AdminActivity from '@/pages/admin/Activity'
 import AdminTeam from '@/pages/admin/Team'
 import Soon from '@/pages/admin/Soon'
+import { InstructorLayout } from '@/components/layout/InstructorLayout'
+import InstructorOverview from '@/pages/instructor/Overview'
+import InstructorCourses from '@/pages/instructor/Courses'
+import CourseWorkspace from '@/pages/instructor/CourseWorkspace'
+import InstructorStudents from '@/pages/instructor/Students'
 
 function FullScreenLoader() {
   return <div className="grid min-h-screen place-items-center bg-surface"><Loader2 className="h-8 w-8 animate-spin text-brand" aria-label="Loading" /></div>
@@ -44,7 +49,10 @@ function RequireStudent({ children }: { children: ReactNode }) {
   const location = useLocation()
   if (loading) return <FullScreenLoader />
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
-  if (roles.includes('admin') && !roles.includes('student')) return <Navigate to="/admin" replace />
+  if (!roles.includes('student')) {
+    if (roles.includes('admin')) return <Navigate to="/admin" replace />
+    if (roles.includes('instructor')) return <Navigate to="/instructor" replace />
+  }
   if (roles.length && !roles.includes('student')) {
     return (
       <div className="grid min-h-screen place-items-center bg-surface p-6 text-center">
@@ -61,7 +69,7 @@ function RequireStudent({ children }: { children: ReactNode }) {
 function HomeRedirect() {
   const { roles, loading } = useAuth()
   if (loading) return <FullScreenLoader />
-  return <Navigate to={roles.includes('admin') && !roles.includes('student') ? '/admin' : '/student'} replace />
+  return <Navigate to={roles.includes('admin') ? '/admin' : roles.includes('instructor') ? '/instructor' : '/student'} replace />
 }
 
 function RequireAdmin({ children }: { children: ReactNode }) {
@@ -79,6 +87,25 @@ function RequireAdmin({ children }: { children: ReactNode }) {
             <button type="button" className="font-semibold text-brand hover:underline" onClick={async () => { await signOut(); window.location.assign('/login') }}>Sign in with another account</button>
             <a href="/student" className="font-semibold text-brand hover:underline">Student dashboard</a>
           </div>
+        </div>
+      </div>
+    )
+  }
+  return <>{children}</>
+}
+
+function RequireInstructor({ children }: { children: ReactNode }) {
+  const { user, roles, loading } = useAuth()
+  const location = useLocation()
+  if (loading) return <FullScreenLoader />
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  if (!roles.includes('instructor')) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-surface p-6 text-center">
+        <div className="max-w-md space-y-3">
+          <h1 className="font-display text-2xl font-bold text-navy">Instructors only</h1>
+          <p className="text-ink-muted">You’re signed in as <b className="text-navy">{user.email}</b>, which isn’t an instructor on any course yet. The academy’s admin adds instructors from a course’s page.</p>
+          <a href={roles.includes('admin') ? '/admin' : '/student'} className="inline-block font-semibold text-brand hover:underline">Go to your dashboard</a>
         </div>
       </div>
     )
@@ -152,7 +179,17 @@ export default function App() {
         <Route path="settings" element={<Soon title="Settings" body="Academy-wide settings (contact details, commission rate, payment keys status) are planned for a later phase." />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
-      <Route path="*" element={<Navigate to="/student" replace />} />
+      <Route path="/instructor" element={<RequireInstructor><InstructorLayout /></RequireInstructor>}>
+        <Route index element={<InstructorOverview />} />
+        <Route path="courses" element={<InstructorCourses />} />
+        <Route path="courses/:id" element={<CourseWorkspace />} />
+        <Route path="cbt" element={<AdminCbtList />} />
+        <Route path="cbt/:id" element={<AdminCbtEditor />} />
+        <Route path="students" element={<InstructorStudents />} />
+        <Route path="notifications" element={<Notifications />} />
+        <Route path="*" element={<Navigate to="/instructor" replace />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
 }

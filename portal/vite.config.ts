@@ -5,7 +5,7 @@ import path from 'node:path'
 // The site has two entry points:
 //   public/index.html — the public landing page, served at "/"
 //   app.html          — the React portal, served at /login, /register and /student/*
-const APP_ROUTES = /^\/(login|register|student|admin)(\/|$|\?)/
+const APP_ROUTES = /^\/(login|register|student|admin|instructor)(\/|$|\?)/
 
 // In `npm run dev`, send portal routes to app.html (vercel.json does the same in production).
 function portalRoutes(): Plugin {
