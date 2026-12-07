@@ -4,7 +4,7 @@ import { MailCheck } from 'lucide-react'
 import { authErrorMessage, supabase } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
 import { Button } from '@/components/ui/button'
-import { Field, Input, Select } from '@/components/ui/input'
+import { Field, Input, Select, PasswordInput } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { AuthShell } from './AuthShell'
 
@@ -101,7 +101,7 @@ export default function Register() {
             </Field>
           </div>
         )}
-        <Field label="Password" hint="At least 8 characters."><Input type="password" required minLength={8} autoComplete="new-password" value={form.password} onChange={set('password')} /></Field>
+        <Field label="Password" hint="At least 8 characters."><PasswordInput required minLength={8} autoComplete="new-password" value={form.password} onChange={set('password')} /></Field>
         {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{error}</p>}
         <Button type="submit" size="lg" className="w-full" loading={busy}>Create {role} account</Button>
         <p className="text-center text-sm text-ink-muted">Already registered? <Link to="/login" className="font-semibold text-brand hover:underline">Log in</Link></p>

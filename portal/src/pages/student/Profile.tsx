@@ -6,7 +6,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useProfile, useUpdateProfile } from '@/hooks/queries'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Field, Input, Select } from '@/components/ui/input'
+import { Field, Input, Select, PasswordInput } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ErrorState, PageHeader } from '@/components/States'
 import { cn, errorMessage, initials } from '@/lib/utils'
@@ -50,7 +50,7 @@ function SecurityCard() {
       <h2 className="font-display text-lg font-bold">Account and security</h2>
       <p className="text-sm text-ink-muted">Signed in as <b className="text-navy">{user?.email}</b>. To change your email address, contact the academy.</p>
       <form onSubmit={change} className="flex flex-wrap items-end gap-3">
-        <div className="min-w-[240px] flex-1"><Field label="New password"><Input type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></Field></div>
+        <div className="min-w-[240px] flex-1"><Field label="New password"><PasswordInput autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></Field></div>
         <Button type="submit" variant="navy" loading={busy}>Change password</Button>
       </form>
       <Button variant="outline" onClick={() => signOut()}>Sign out of this device</Button>

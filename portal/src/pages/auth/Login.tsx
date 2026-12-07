@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { authErrorMessage, supabase } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
 import { Button } from '@/components/ui/button'
-import { Field, Input } from '@/components/ui/input'
+import { Field, Input, PasswordInput } from '@/components/ui/input'
 import { AuthShell } from './AuthShell'
 
 export default function Login() {
@@ -43,7 +43,7 @@ export default function Login() {
       <form onSubmit={onSubmit} className="mt-8 space-y-4" noValidate>
         <Field label="Email"><Input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         {mode === 'login' && (
-          <Field label="Password"><Input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+          <Field label="Password"><PasswordInput autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
         )}
         {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{error}</p>}
         <Button type="submit" size="lg" className="w-full" loading={busy}>{mode === 'login' ? 'Log in' : 'Send reset link'}</Button>
