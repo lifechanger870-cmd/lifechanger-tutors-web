@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   Award, Bell, BookOpen, CalendarClock, ClipboardList, CreditCard, FileText, LayoutDashboard, LogOut,
-  Menu, MonitorPlay, Search, Settings, ShieldCheck, Presentation, Trophy, User, UserSearch, Wallet, X,
+  Menu, MonitorPlay, Search, Settings, ShieldCheck, Presentation, BookUser, Trophy, User, UserSearch, Wallet, X,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useNotifications, useProfile } from '@/hooks/queries'
@@ -57,6 +57,11 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       {roles.includes('admin') && (
         <Link to="/admin" onClick={onNavigate} className="mt-2 flex min-h-[42px] items-center gap-3 rounded-xl px-3 text-sm font-semibold text-[#9BE04A] hover:bg-white/5">
           <ShieldCheck className="h-[18px] w-[18px]" aria-hidden /> Admin dashboard
+        </Link>
+      )}
+      {roles.includes('tutor') && (
+        <Link to="/tutor" onClick={onNavigate} className="mt-2 flex min-h-[42px] items-center gap-3 rounded-xl px-3 text-sm font-semibold text-[#9BE04A] hover:bg-white/5">
+          <BookUser className="h-[18px] w-[18px]" aria-hidden /> Tutor dashboard
         </Link>
       )}
       {roles.includes('instructor') && (

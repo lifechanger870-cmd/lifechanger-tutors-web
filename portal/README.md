@@ -8,7 +8,7 @@ notifications and certificates — all protected by Row Level Security.
 ## 0. How the site is laid out
 
 - `public/index.html` is the public landing page, served at `/`. It is plain HTML: edit it directly.
-- `app.html` + `src/` is the React portal, served at `/login`, `/register`, `/student/*`, `/admin/*` and `/instructor/*`
+- `app.html` + `src/` is the React portal, served at `/login`, `/register`, `/student/*`, `/admin/*`, `/instructor/*` and `/tutor/*`
   (`vercel.json` rewrites those paths to `app.html`; `vite.config.ts` does the same in `npm run dev`).
 - The landing page's Log in / Register buttons go to `/login` and `/register`.
 
@@ -23,6 +23,7 @@ notifications and certificates — all protected by Row Level Security.
    - `supabase/migrations/20261207000003_admin.sql`
    - `supabase/migrations/20261207000004_super_admin.sql`
    - `supabase/migrations/20261208000005_instructors.sql`
+   - `supabase/migrations/20261208000006_marketplace.sql`
    - `supabase/seed.sql` — programmes, classes, subjects, the three plans, plus **demo** courses,
      lessons and a 10-question JAMB Maths practice test so you can try everything.
 4. Optional, development only: sign up a test student in the app, put its email into
@@ -70,6 +71,32 @@ they registered with. The instructor then sees that course at `/instructor` and 
 
 They cannot change prices, publish or delete courses, see payments or other courses — enforced by
 RLS and the `is_course_instructor()` check in the database, not just the UI.
+
+## Tutor marketplace (Phase 3)
+
+1. **Apply:** a tutor registers with *Tutor* selected (`/register?as=tutor`, linked from the website's
+   "Apply to teach"). They get no role yet and land on `/tutor`, which shows the application form:
+   photo, location, qualification, subjects, levels, online/physical rates, preferred hours, bank
+   account (private table) and certificate/ID uploads (private `tutor-documents` bucket).
+2. **Verify:** *Admin → Tutors* lists applications. Open one to read documents, verify the bank account,
+   and Approve / Mark under review / Ask for changes / Suspend (tutor is notified). Approval grants the
+   `tutor` role and lists them in *Find a Tutor*.
+3. **Availability:** the tutor sets weekly hours (Nigeria time) per day, online/physical or both.
+4. **Book:** students use *Find a Tutor* (subject, level, online/physical, city, search), open a profile,
+   pick a day and free start time (whole hours, ≥3 h ahead, 1–4 h) and request. The server checks the slot
+   under a per-tutor lock, so two students can't take the same hour. Status: *Awaiting payment*; the slot
+   is held 24 h.
+5. **Pay (until Paystack, Phase 4):** the student messages the academy with the booking code;
+   *Admin → Tutor Bookings → Record payment* logs it and sends the request to the tutor.
+6. **Tutor:** accepts (optionally with a meeting link) or declines (refund due), adds/changes the link,
+   marks the lesson completed after it starts. The student's phone and the lesson address are only shown
+   to the tutor after payment/confirmation.
+7. **Review:** the student rates completed lessons 1–5 with a comment; ratings update the tutor's average.
+   Admins can hide a review.
+8. **Cancellations:** free before payment; after payment, students can cancel more than 24 h ahead (refund
+   due). Admins can cancel anything and mark refunds as sent.
+
+Earnings after commission, payout requests and transfers come with Phase 4 (Paystack).
 
 ## 2. Run the app
 

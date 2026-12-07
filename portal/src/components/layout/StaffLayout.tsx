@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { GraduationCap, LogOut, Menu, ShieldCheck, Presentation, type LucideIcon } from 'lucide-react'
+import { BookUser, GraduationCap, LogOut, Menu, ShieldCheck, Presentation, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useProfile } from '@/hooks/queries'
 import { PortalContext, type Portal } from '@/lib/portal'
@@ -30,6 +30,7 @@ function Sidebar({ portal, title, nav, onNavigate }: { portal: Portal; title: st
       <div className="mt-auto space-y-1 pt-4">
         {portal.base !== '/admin' && roles.includes('admin') && <Link to="/admin" onClick={onNavigate} className={other}><ShieldCheck className="h-[18px] w-[18px]" aria-hidden />Admin dashboard</Link>}
         {portal.base !== '/instructor' && roles.includes('instructor') && <Link to="/instructor" onClick={onNavigate} className={other}><Presentation className="h-[18px] w-[18px]" aria-hidden />Instructor dashboard</Link>}
+        {portal.base !== '/tutor' && roles.includes('tutor') && <Link to="/tutor" onClick={onNavigate} className={other}><BookUser className="h-[18px] w-[18px]" aria-hidden />Tutor dashboard</Link>}
         {roles.includes('student') && <Link to="/student" onClick={onNavigate} className={other}><GraduationCap className="h-[18px] w-[18px]" aria-hidden />Student view</Link>}
         <button type="button" onClick={async () => { await signOut(); navigate('/login') }} className={cn(other, 'w-full')}>
           <LogOut className="h-[18px] w-[18px]" aria-hidden />Logout

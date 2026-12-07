@@ -39,6 +39,16 @@ import InstructorOverview from '@/pages/instructor/Overview'
 import InstructorCourses from '@/pages/instructor/Courses'
 import CourseWorkspace from '@/pages/instructor/CourseWorkspace'
 import InstructorStudents from '@/pages/instructor/Students'
+import FindTutor from '@/pages/student/FindTutor'
+import TutorPublicProfile from '@/pages/student/TutorProfile'
+import { TutorDetail as AdminTutorDetail, TutorsList as AdminTutors } from '@/pages/admin/Tutors'
+import AdminTutorBookings from '@/pages/admin/TutorBookings'
+import { TutorLayout } from '@/components/layout/TutorLayout'
+import { TutorGate } from '@/pages/tutor/Gate'
+import TutorOverview from '@/pages/tutor/Overview'
+import { Requests as TutorRequests, Reviews as TutorReviews, Sessions as TutorSessions } from '@/pages/tutor/Sessions'
+import TutorAvailability from '@/pages/tutor/Availability'
+import { Earnings as TutorEarnings, TutorProfile as TutorOwnProfile } from '@/pages/tutor/Profile'
 
 function FullScreenLoader() {
   return <div className="grid min-h-screen place-items-center bg-surface"><Loader2 className="h-8 w-8 animate-spin text-brand" aria-label="Loading" /></div>
@@ -52,6 +62,7 @@ function RequireStudent({ children }: { children: ReactNode }) {
   if (!roles.includes('student')) {
     if (roles.includes('admin')) return <Navigate to="/admin" replace />
     if (roles.includes('instructor')) return <Navigate to="/instructor" replace />
+    if (roles.includes('tutor') || wantsToTeach(user)) return <Navigate to="/tutor" replace />
   }
   if (roles.length && !roles.includes('student')) {
     return (
@@ -66,10 +77,13 @@ function RequireStudent({ children }: { children: ReactNode }) {
   return <>{children}</>
 }
 
+const wantsToTeach = (user: { user_metadata?: Record<string, unknown> } | null) => user?.user_metadata?.role === 'tutor'
+
 function HomeRedirect() {
-  const { roles, loading } = useAuth()
+  const { user, roles, loading } = useAuth()
   if (loading) return <FullScreenLoader />
-  return <Navigate to={roles.includes('admin') ? '/admin' : roles.includes('instructor') ? '/instructor' : '/student'} replace />
+  return <Navigate replace to={roles.includes('admin') ? '/admin' : roles.includes('instructor') ? '/instructor'
+    : roles.includes('tutor') || (wantsToTeach(user) && !roles.includes('student')) ? '/tutor' : '/student'} />
 }
 
 function RequireAdmin({ children }: { children: ReactNode }) {
@@ -113,6 +127,14 @@ function RequireInstructor({ children }: { children: ReactNode }) {
   return <>{children}</>
 }
 
+function RequireSignIn({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth()
+  const location = useLocation()
+  if (loading) return <FullScreenLoader />
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  return <>{children}</>
+}
+
 function SetupNotice() {
   return (
     <div className="grid min-h-screen place-items-center bg-surface p-6">
@@ -152,7 +174,8 @@ export default function App() {
         <Route path="cbt/result/:attemptId" element={<CbtResult />} />
         <Route path="assignments" element={<ComingSoon title="Assignments" phase="Phase 5 — Academic assessment" body="Assignment submissions, grades and instructor feedback arrive with the assessment phase." />} />
         <Route path="results" element={<Results />} />
-        <Route path="find-tutor" element={<ComingSoon title="Find a Tutor" phase="Phase 3 — Tutor marketplace" body="Search verified tutors, check availability and book hourly sessions from here once the marketplace launches. Until then, book through the website or WhatsApp." showSiteLink />} />
+        <Route path="find-tutor" element={<FindTutor />} />
+        <Route path="tutors/:id" element={<TutorPublicProfile />} />
         <Route path="bookings" element={<Bookings />} />
         <Route path="certificates" element={<Certificates />} />
         <Route path="payments" element={<Payments />} />
@@ -172,9 +195,10 @@ export default function App() {
         <Route path="plans" element={<AdminPlans />} />
         <Route path="team" element={<AdminTeam />} />
         <Route path="activity" element={<AdminActivity />} />
-        <Route path="tutors" element={<Soon title="Tutors" body="Approving tutor applications, checking documents and managing tutor profiles arrives with the tutor marketplace (Phase 3)." />} />
-        <Route path="bookings" element={<Soon title="Bookings" body="All tutoring bookings, disputes and refunds will be managed here once the tutor marketplace launches (Phase 3)." />} />
-        <Route path="payouts" element={<Soon title="Tutor Payouts" body="Tutor earnings, commission and payout approvals arrive with the tutor marketplace (Phase 3)." />} />
+        <Route path="tutors" element={<AdminTutors />} />
+        <Route path="tutors/:id" element={<AdminTutorDetail />} />
+        <Route path="bookings" element={<AdminTutorBookings />} />
+        <Route path="payouts" element={<Soon title="Tutor Payouts" body="Tutor earnings after commission, payout requests and transfers arrive with online payments (Phase 4). Until then, pay tutors directly and keep the transfer references." />} />
         <Route path="website" element={<Soon title="Website Content" body="Editing the homepage text, testimonials and FAQs from here is planned for a later phase. For now, changes are made in the website code." />} />
         <Route path="settings" element={<Soon title="Settings" body="Academy-wide settings (contact details, commission rate, payment keys status) are planned for a later phase." />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
@@ -188,6 +212,17 @@ export default function App() {
         <Route path="students" element={<InstructorStudents />} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="*" element={<Navigate to="/instructor" replace />} />
+      </Route>
+      <Route path="/tutor" element={<RequireSignIn><TutorGate><TutorLayout /></TutorGate></RequireSignIn>}>
+        <Route index element={<TutorOverview />} />
+        <Route path="requests" element={<TutorRequests />} />
+        <Route path="sessions" element={<TutorSessions />} />
+        <Route path="availability" element={<TutorAvailability />} />
+        <Route path="profile" element={<TutorOwnProfile />} />
+        <Route path="reviews" element={<TutorReviews />} />
+        <Route path="earnings" element={<TutorEarnings />} />
+        <Route path="notifications" element={<Notifications />} />
+        <Route path="*" element={<Navigate to="/tutor" replace />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

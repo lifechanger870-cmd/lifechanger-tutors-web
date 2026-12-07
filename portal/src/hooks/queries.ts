@@ -170,7 +170,7 @@ export function useBookings() {
     enabled: !!user,
     queryFn: () => unwrap<Booking[]>(
       supabase.from('tutor_bookings')
-        .select('id, tutor_name, subject, level, mode, starts_at, ends_at, timezone, total_kobo, hourly_rate_kobo, status, meeting_link, location_text')
+        .select('id, tutor_id, tutor_name, subject, level, mode, starts_at, ends_at, timezone, total_kobo, hourly_rate_kobo, status, meeting_link, location_text, notes, tutor_note, cancel_reason, refund_due, paid_at, created_at')
         .eq('student_id', user!.id).order('starts_at', { ascending: true }),
     ),
   })

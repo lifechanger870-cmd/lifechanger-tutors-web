@@ -122,6 +122,13 @@ export interface Booking {
   status: BookingStatus
   meeting_link: string | null
   location_text: string | null
+  tutor_id: string
+  notes: string | null
+  tutor_note: string | null
+  cancel_reason: string | null
+  refund_due: boolean
+  paid_at: string | null
+  created_at: string
 }
 
 export interface Notification {

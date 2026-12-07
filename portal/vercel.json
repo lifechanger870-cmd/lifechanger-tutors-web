@@ -35,6 +35,14 @@
     {
       "source": "/instructor/:path*",
       "destination": "/app.html"
+    },
+    {
+      "source": "/tutor",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/tutor/:path*",
+      "destination": "/app.html"
     }
   ],
   "headers": [
