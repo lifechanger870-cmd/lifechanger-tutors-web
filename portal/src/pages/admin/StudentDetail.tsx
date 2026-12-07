@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Plus } from 'lucide-react'
 import { toast } from 'sonner'
-import { useAdminCourses, useGrantAccess, useLookups, useSetRole, useUpdateAccess, useUserDetail } from '@/hooks/adminQueries'
+import { useAdminCourses, useGrantAccess, useIsSuperAdmin, useLookups, useSetRole, useUpdateAccess, useUserDetail } from '@/hooks/adminQueries'
 import { useAuth } from '@/hooks/useAuth'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -81,6 +81,7 @@ export default function StudentDetail() {
   const q = useUserDetail(id)
   const update = useUpdateAccess()
   const setRole = useSetRole()
+  const isSuper = useIsSuperAdmin().data === true
   const [granting, setGranting] = useState(false)
   const [extend, setExtend] = useState<Ent | null>(null)
   const [extendDays, setExtendDays] = useState('30')
@@ -110,9 +111,9 @@ export default function StudentDetail() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => setGranting(true)}><Plus className="h-4 w-4" />Grant access</Button>
-          {roles.includes('admin')
+          {isSuper && (roles.includes('admin')
             ? profile.id !== user?.id && <Button variant="outline" loading={setRole.isPending} onClick={() => toggleRole('admin', false)}>Remove admin</Button>
-            : <Button variant="outline" loading={setRole.isPending} onClick={() => toggleRole('admin', true)}>Make admin</Button>}
+            : <Button variant="outline" loading={setRole.isPending} onClick={() => toggleRole('admin', true)}>Make admin</Button>)}
         </div>
       </Card>
 

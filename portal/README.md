@@ -21,6 +21,7 @@ notifications and certificates — all protected by Row Level Security.
    - `supabase/migrations/20261204000001_core.sql`
    - `supabase/migrations/20261204000002_cbt.sql`
    - `supabase/migrations/20261207000003_admin.sql`
+   - `supabase/migrations/20261207000004_super_admin.sql`
    - `supabase/seed.sql` — programmes, classes, subjects, the three plans, plus **demo** courses,
      lessons and a 10-question JAMB Maths practice test so you can try everything.
 4. Optional, development only: sign up a test student in the app, put its email into
@@ -50,6 +51,9 @@ notifications and certificates — all protected by Row Level Security.
 - **Courses & Lessons** — create courses, modules and lessons (YouTube / MP4 / Bunny / Mux video),
   reorder, upload notes and past questions (private bucket), cover images, publish or unpublish.
 - **CBT Exams** — create timed tests, add questions with the correct answer and explanation, publish.
+- **Admins** — the super admin (lifechangertutorial@gmail.com, set in `20261207000004_super_admin.sql`) adds admins
+  by email and removes them at any time. Ordinary admins can do everything else but can't change who is an admin,
+  and nobody can remove the super admin from the dashboard.
 - **Plans & Pricing**, **Activity Log** (every admin action on access and payments).
 - Every admin action is checked in the database (`has_role('admin')` / RLS), not just hidden in the UI.
 

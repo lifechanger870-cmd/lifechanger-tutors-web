@@ -193,3 +193,17 @@ export const useAuditLog = () => useQuery({
   queryKey: ['admin', 'audit'],
   queryFn: () => unwrap<{ id: number; created_at: string; actor: string; action: string; target_type: string | null; target_id: string | null; details: Record<string, unknown> }[]>(supabase.rpc('admin_audit_log', { _limit: 200 })),
 })
+
+// ───────── admin team (super admin manages it) ─────────
+export const useIsSuperAdmin = () => useQuery({
+  queryKey: ['admin', 'is-super'], staleTime: 5 * 60_000,
+  queryFn: () => unwrap<boolean>(supabase.rpc('is_super_admin')),
+})
+export const useAdminTeam = () => useQuery({
+  queryKey: ['admin', 'team'],
+  queryFn: () => unwrap<{ id: string; full_name: string; email: string; is_super: boolean; admin_since: string }[]>(supabase.rpc('admin_list_admins')),
+})
+export function useAddAdmin() {
+  const done = useInvalidateAdmin()
+  return useMutation({ mutationFn: (email: string) => unwrap<string>(supabase.rpc('admin_add_admin', { _email: email })), onSuccess: done })
+}

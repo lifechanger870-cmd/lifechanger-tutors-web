@@ -32,6 +32,7 @@ import AdminCourseEditor from '@/pages/admin/CourseEditor'
 import { CbtEditor as AdminCbtEditor, CbtList as AdminCbtList } from '@/pages/admin/Cbt'
 import AdminPlans from '@/pages/admin/Plans'
 import AdminActivity from '@/pages/admin/Activity'
+import AdminTeam from '@/pages/admin/Team'
 import Soon from '@/pages/admin/Soon'
 
 function FullScreenLoader() {
@@ -139,6 +140,7 @@ export default function App() {
         <Route path="cbt" element={<AdminCbtList />} />
         <Route path="cbt/:id" element={<AdminCbtEditor />} />
         <Route path="plans" element={<AdminPlans />} />
+        <Route path="team" element={<AdminTeam />} />
         <Route path="activity" element={<AdminActivity />} />
         <Route path="tutors" element={<Soon title="Tutors" body="Approving tutor applications, checking documents and managing tutor profiles arrives with the tutor marketplace (Phase 3)." />} />
         <Route path="bookings" element={<Soon title="Bookings" body="All tutoring bookings, disputes and refunds will be managed here once the tutor marketplace launches (Phase 3)." />} />
