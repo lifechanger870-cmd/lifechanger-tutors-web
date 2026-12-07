@@ -1,0 +1,827 @@
+-- LifeChanger Tutors — ONE-TIME DATABASE SETUP
+-- Paste this whole file into Supabase → SQL Editor → New query, then click Run. Run it once only.
+-- It is the two migrations + seed data + a fix for accounts created before the tables existed.
+
+-- LifeChanger Tutors — Phase 1/2 core schema (student side)
+-- Users, roles, academic content, access entitlements, progress, payments (read side),
+-- tutoring bookings (read side), notifications and certificates.
+-- Money is stored in kobo (integer). Times are timestamptz.
+
+create extension if not exists pgcrypto;
+
+-- ───────────────────────── Enums ─────────────────────────
+create type public.app_role as enum ('student','parent','tutor','instructor','admin');
+create type public.entitlement_scope as enum ('course','all_courses');
+create type public.entitlement_status as enum ('active','suspended','revoked');
+create type public.purchase_status as enum ('pending','paid','failed','refunded');
+create type public.purchase_kind as enum ('course','package','plan','exam_package');
+create type public.attempt_status as enum ('in_progress','submitted');
+create type public.booking_status as enum ('pending_payment','pending_tutor_confirmation','confirmed','reschedule_requested','in_progress','completed','cancelled','disputed','refunded');
+create type public.lesson_mode as enum ('online','physical');
+create type public.video_provider as enum ('url','bunny','mux','youtube');
+
+-- ───────────────────────── Helpers ─────────────────────────
+create or replace function public.set_updated_at() returns trigger
+language plpgsql as $$ begin new.updated_at = now(); return new; end $$;
+
+-- ───────────────────────── Users ─────────────────────────
+create table public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  full_name text not null default '',
+  email text,
+  phone text,
+  avatar_url text,
+  school text,
+  education_level text,
+  class_name text,
+  subjects_of_interest text[] not null default '{}',
+  exam_targets text[] not null default '{}',
+  timezone text not null default 'Africa/Lagos',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create trigger profiles_updated before update on public.profiles for each row execute function public.set_updated_at();
+
+create table public.user_roles (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  role public.app_role not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id, role)
+);
+
+create table public.parent_student_links (
+  parent_id uuid not null references auth.users(id) on delete cascade,
+  student_id uuid not null references auth.users(id) on delete cascade,
+  approved boolean not null default false,
+  created_at timestamptz not null default now(),
+  primary key (parent_id, student_id),
+  check (parent_id <> student_id)
+);
+
+create or replace function public.has_role(_role public.app_role) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.user_roles where user_id = auth.uid() and role = _role)
+$$;
+
+create or replace function public.is_parent_of(_student uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.parent_student_links
+                 where parent_id = auth.uid() and student_id = _student and approved)
+$$;
+
+-- New sign-ups: create a profile and give the role they chose (student or parent only;
+-- tutor, instructor and admin roles are granted by an administrator).
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare _role public.app_role;
+begin
+  _role := case when new.raw_user_meta_data->>'role' = 'parent' then 'parent'::public.app_role else 'student'::public.app_role end;
+  insert into public.profiles (id, full_name, email, phone, education_level, class_name)
+  values (new.id,
+          coalesce(new.raw_user_meta_data->>'full_name',''),
+          new.email,
+          new.raw_user_meta_data->>'phone',
+          new.raw_user_meta_data->>'education_level',
+          new.raw_user_meta_data->>'class_name');
+  insert into public.user_roles (user_id, role) values (new.id, _role);
+  return new;
+end $$;
+create trigger on_auth_user_created after insert on auth.users for each row execute function public.handle_new_user();
+
+-- ───────────────────────── Academic structure ─────────────────────────
+create table public.programmes (
+  id uuid primary key default gen_random_uuid(),
+  slug text unique not null,
+  name text not null,
+  description text,
+  position int not null default 0
+);
+create table public.classes (
+  id uuid primary key default gen_random_uuid(),
+  programme_id uuid not null references public.programmes(id) on delete cascade,
+  name text not null,
+  position int not null default 0,
+  unique (programme_id, name)
+);
+create table public.departments (
+  id uuid primary key default gen_random_uuid(),
+  programme_id uuid not null references public.programmes(id) on delete cascade,
+  name text not null,
+  unique (programme_id, name)
+);
+create table public.subjects (
+  id uuid primary key default gen_random_uuid(),
+  slug text unique not null,
+  name text not null
+);
+
+create table public.courses (
+  id uuid primary key default gen_random_uuid(),
+  slug text unique not null,
+  title text not null,
+  description text not null default '',
+  objectives text[] not null default '{}',
+  programme_id uuid not null references public.programmes(id),
+  class_id uuid references public.classes(id),
+  department_id uuid references public.departments(id),
+  subject_id uuid references public.subjects(id),
+  exam_body text,
+  course_type text not null default 'subject' check (course_type in ('subject','package','exam')),
+  instructor_id uuid references auth.users(id),
+  instructor_name text,
+  thumbnail_url text,
+  price_kobo int not null default 0 check (price_kobo >= 0),
+  access_days int check (access_days is null or access_days > 0), -- null = lifetime when bought alone
+  is_published boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index courses_programme_idx on public.courses(programme_id) where is_published;
+create trigger courses_updated before update on public.courses for each row execute function public.set_updated_at();
+
+create table public.course_modules (
+  id uuid primary key default gen_random_uuid(),
+  course_id uuid not null references public.courses(id) on delete cascade,
+  title text not null,
+  position int not null default 0
+);
+create index course_modules_course_idx on public.course_modules(course_id, position);
+
+-- Lesson metadata is public for published courses (so the curriculum shows on the course page);
+-- the video reference lives in lesson_media and is only readable with access.
+create table public.lessons (
+  id uuid primary key default gen_random_uuid(),
+  course_id uuid not null references public.courses(id) on delete cascade,
+  module_id uuid not null references public.course_modules(id) on delete cascade,
+  title text not null,
+  description text not null default '',
+  duration_seconds int not null default 0,
+  position int not null default 0,
+  is_preview boolean not null default false
+);
+create index lessons_module_idx on public.lessons(module_id, position);
+create index lessons_course_idx on public.lessons(course_id);
+
+create table public.lesson_media (
+  lesson_id uuid primary key references public.lessons(id) on delete cascade,
+  provider public.video_provider not null default 'url',
+  video_ref text not null  -- a URL (provider 'url'), or the provider's video id / library path
+);
+
+create table public.learning_materials (
+  id uuid primary key default gen_random_uuid(),
+  course_id uuid not null references public.courses(id) on delete cascade,
+  lesson_id uuid references public.lessons(id) on delete cascade,
+  title text not null,
+  kind text not null default 'pdf' check (kind in ('pdf','doc','image','past_paper','guide','other')),
+  storage_path text not null, -- path inside the private "learning-materials" bucket: <course_id>/<file>
+  downloadable boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+-- ───────────────────────── Plans, purchases, entitlements ─────────────────────────
+create table public.subscription_plans (
+  id uuid primary key default gen_random_uuid(),
+  code text unique not null,         -- monthly | termly | annual
+  name text not null,
+  price_kobo int not null check (price_kobo >= 0),
+  duration_days int not null check (duration_days > 0),
+  is_active boolean not null default true
+);
+
+create table public.course_packages (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  description text,
+  price_kobo int not null,
+  access_days int,
+  is_published boolean not null default false
+);
+create table public.course_package_items (
+  package_id uuid references public.course_packages(id) on delete cascade,
+  course_id uuid references public.courses(id) on delete cascade,
+  primary key (package_id, course_id)
+);
+
+create table public.purchases (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  kind public.purchase_kind not null,
+  course_id uuid references public.courses(id),
+  package_id uuid references public.course_packages(id),
+  plan_id uuid references public.subscription_plans(id),
+  amount_kobo int not null,
+  currency text not null default 'NGN',
+  status public.purchase_status not null default 'pending',
+  paystack_reference text unique,
+  created_at timestamptz not null default now(),
+  paid_at timestamptz
+);
+create index purchases_user_idx on public.purchases(user_id, created_at desc);
+
+-- One row per thing bought (or granted). Never a global flag.
+create table public.access_entitlements (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  scope public.entitlement_scope not null,
+  course_id uuid references public.courses(id) on delete cascade,
+  plan_id uuid references public.subscription_plans(id),
+  label text not null,                       -- what the student sees, e.g. "Mathematics (SS2) — Monthly"
+  starts_at timestamptz not null default now(),
+  expires_at timestamptz,                    -- null = lifetime
+  status public.entitlement_status not null default 'active',
+  source_purchase_id uuid references public.purchases(id),
+  granted_by uuid references auth.users(id), -- set when an admin grants manually
+  created_at timestamptz not null default now(),
+  check ((scope = 'course' and course_id is not null) or (scope = 'all_courses' and course_id is null))
+);
+create index entitlements_user_idx on public.access_entitlements(user_id, status, expires_at);
+
+create or replace function public.has_course_access(_course uuid, _user uuid default auth.uid()) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.access_entitlements e
+    where e.user_id = _user and e.status = 'active'
+      and e.starts_at <= now() and (e.expires_at is null or e.expires_at > now())
+      and (e.scope = 'all_courses' or e.course_id = _course)
+  )
+$$;
+
+create table public.payment_transactions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id),
+  purchase_id uuid references public.purchases(id),
+  booking_id uuid,
+  reference text unique not null,
+  amount_kobo int not null,
+  currency text not null default 'NGN',
+  status text not null check (status in ('success','failed','abandoned','reversed')),
+  channel text,
+  purpose text not null check (purpose in ('course','package','plan','exam_package','tutoring')),
+  paid_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index payments_user_idx on public.payment_transactions(user_id, created_at desc);
+
+-- ───────────────────────── Progress ─────────────────────────
+create table public.lesson_progress (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  lesson_id uuid not null references public.lessons(id) on delete cascade,
+  course_id uuid not null references public.courses(id) on delete cascade,
+  last_position_seconds int not null default 0 check (last_position_seconds >= 0),
+  seconds_watched int not null default 0 check (seconds_watched >= 0),
+  completed_at timestamptz,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, lesson_id)
+);
+create index lesson_progress_course_idx on public.lesson_progress(user_id, course_id, updated_at desc);
+
+-- Students write progress through this function so they can only record it for lessons they can open,
+-- and watched time only ever grows by a sensible amount per call.
+create or replace function public.record_lesson_progress(_lesson uuid, _position int, _watched_delta int, _completed boolean default false)
+returns void language plpgsql security definer set search_path = public as $$
+declare _course uuid; _preview boolean;
+begin
+  if auth.uid() is null then raise exception 'Not signed in'; end if;
+  select course_id, is_preview into _course, _preview from public.lessons where id = _lesson;
+  if _course is null then raise exception 'Lesson not found'; end if;
+  if not (_preview or public.has_course_access(_course)) then raise exception 'No access to this course'; end if;
+  insert into public.lesson_progress as lp (user_id, lesson_id, course_id, last_position_seconds, seconds_watched, completed_at)
+  values (auth.uid(), _lesson, _course, greatest(_position,0), least(greatest(_watched_delta,0),120), case when _completed then now() end)
+  on conflict (user_id, lesson_id) do update set
+    last_position_seconds = greatest(excluded.last_position_seconds, 0),
+    seconds_watched = lp.seconds_watched + least(greatest(_watched_delta,0),120),
+    completed_at = coalesce(lp.completed_at, case when _completed then now() end),
+    updated_at = now();
+end $$;
+
+-- Progress per course for the signed-in student (courses they can access or have started).
+create or replace function public.my_course_progress()
+returns table (course_id uuid, total_lessons int, completed_lessons int, seconds_watched int,
+               last_lesson_id uuid, last_accessed_at timestamptz, has_access boolean)
+language sql stable security definer set search_path = public as $$
+  with mine as (
+    select c.id from public.courses c
+    where c.is_published and (public.has_course_access(c.id)
+       or exists (select 1 from public.lesson_progress p where p.user_id = auth.uid() and p.course_id = c.id))
+  )
+  select m.id,
+         (select count(*)::int from public.lessons l where l.course_id = m.id),
+         (select count(*)::int from public.lesson_progress p where p.user_id = auth.uid() and p.course_id = m.id and p.completed_at is not null),
+         coalesce((select sum(p.seconds_watched)::int from public.lesson_progress p where p.user_id = auth.uid() and p.course_id = m.id),0),
+         (select p.lesson_id from public.lesson_progress p where p.user_id = auth.uid() and p.course_id = m.id order by p.updated_at desc limit 1),
+         (select max(p.updated_at) from public.lesson_progress p where p.user_id = auth.uid() and p.course_id = m.id),
+         public.has_course_access(m.id)
+  from mine m
+$$;
+
+-- ───────────────────────── Tutoring (student read side; marketplace is Phase 3) ─────────────────────────
+create table public.tutor_bookings (
+  id uuid primary key default gen_random_uuid(),
+  student_id uuid not null references auth.users(id),
+  tutor_id uuid not null references auth.users(id),
+  tutor_name text not null,
+  subject text not null,
+  level text,
+  mode public.lesson_mode not null,
+  starts_at timestamptz not null,
+  ends_at timestamptz not null,
+  timezone text not null default 'Africa/Lagos',
+  hourly_rate_kobo int not null,
+  total_kobo int not null,
+  status public.booking_status not null default 'pending_payment',
+  meeting_link text,
+  location_text text,
+  notes text,
+  created_at timestamptz not null default now(),
+  check (ends_at > starts_at)
+);
+create index bookings_student_idx on public.tutor_bookings(student_id, starts_at);
+
+-- ───────────────────────── Notifications & certificates ─────────────────────────
+create table public.notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  kind text not null default 'general',
+  title text not null,
+  body text,
+  link text,
+  read_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index notifications_user_idx on public.notifications(user_id, created_at desc);
+
+create table public.certificates (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id),
+  course_id uuid not null references public.courses(id),
+  certificate_code text unique not null default upper(substr(replace(gen_random_uuid()::text,'-',''),1,10)),
+  student_name text not null,
+  course_title text not null,
+  issued_at timestamptz not null default now(),
+  unique (user_id, course_id)
+);
+
+-- ───────────────────────── Row Level Security ─────────────────────────
+alter table public.profiles enable row level security;
+alter table public.user_roles enable row level security;
+alter table public.parent_student_links enable row level security;
+alter table public.programmes enable row level security;
+alter table public.classes enable row level security;
+alter table public.departments enable row level security;
+alter table public.subjects enable row level security;
+alter table public.courses enable row level security;
+alter table public.course_modules enable row level security;
+alter table public.lessons enable row level security;
+alter table public.lesson_media enable row level security;
+alter table public.learning_materials enable row level security;
+alter table public.subscription_plans enable row level security;
+alter table public.course_packages enable row level security;
+alter table public.course_package_items enable row level security;
+alter table public.purchases enable row level security;
+alter table public.access_entitlements enable row level security;
+alter table public.payment_transactions enable row level security;
+alter table public.lesson_progress enable row level security;
+alter table public.tutor_bookings enable row level security;
+alter table public.notifications enable row level security;
+alter table public.certificates enable row level security;
+
+-- profiles: own row (read/update), linked parents read, admins read all.
+create policy profiles_select on public.profiles for select to authenticated
+  using (id = auth.uid() or public.is_parent_of(id) or public.has_role('admin'));
+create policy profiles_update on public.profiles for update to authenticated
+  using (id = auth.uid()) with check (id = auth.uid());
+
+create policy roles_select on public.user_roles for select to authenticated
+  using (user_id = auth.uid() or public.has_role('admin'));
+
+create policy links_select on public.parent_student_links for select to authenticated
+  using (parent_id = auth.uid() or student_id = auth.uid() or public.has_role('admin'));
+create policy links_parent_request on public.parent_student_links for insert to authenticated
+  with check (parent_id = auth.uid() and approved = false and public.has_role('parent'));
+create policy links_student_approve on public.parent_student_links for update to authenticated
+  using (student_id = auth.uid()) with check (student_id = auth.uid());
+
+-- public catalogue
+create policy programmes_read on public.programmes for select to anon, authenticated using (true);
+create policy classes_read on public.classes for select to anon, authenticated using (true);
+create policy departments_read on public.departments for select to anon, authenticated using (true);
+create policy subjects_read on public.subjects for select to anon, authenticated using (true);
+create policy plans_read on public.subscription_plans for select to anon, authenticated using (is_active);
+create policy packages_read on public.course_packages for select to anon, authenticated using (is_published);
+create policy package_items_read on public.course_package_items for select to anon, authenticated using (true);
+create policy courses_read on public.courses for select to anon, authenticated
+  using (is_published or public.has_role('admin') or instructor_id = auth.uid());
+create policy modules_read on public.course_modules for select to anon, authenticated
+  using (exists (select 1 from public.courses c where c.id = course_id and (c.is_published or public.has_role('admin') or c.instructor_id = auth.uid())));
+create policy lessons_read on public.lessons for select to anon, authenticated
+  using (exists (select 1 from public.courses c where c.id = course_id and (c.is_published or public.has_role('admin') or c.instructor_id = auth.uid())));
+
+-- protected content
+create policy media_read on public.lesson_media for select to authenticated
+  using (exists (select 1 from public.lessons l where l.id = lesson_id
+                 and (l.is_preview or public.has_course_access(l.course_id) or public.has_role('admin'))));
+create policy materials_read on public.learning_materials for select to authenticated
+  using (public.has_course_access(course_id) or public.has_role('admin'));
+
+-- the student's own records (writes happen in server functions / Edge Functions with the service role)
+create policy purchases_own on public.purchases for select to authenticated
+  using (user_id = auth.uid() or public.is_parent_of(user_id) or public.has_role('admin'));
+create policy entitlements_own on public.access_entitlements for select to authenticated
+  using (user_id = auth.uid() or public.is_parent_of(user_id) or public.has_role('admin'));
+create policy payments_own on public.payment_transactions for select to authenticated
+  using (user_id = auth.uid() or public.is_parent_of(user_id) or public.has_role('admin'));
+create policy progress_own on public.lesson_progress for select to authenticated
+  using (user_id = auth.uid() or public.is_parent_of(user_id) or public.has_role('admin'));
+create policy bookings_student on public.tutor_bookings for select to authenticated
+  using (student_id = auth.uid() or tutor_id = auth.uid() or public.is_parent_of(student_id) or public.has_role('admin'));
+create policy notifications_own on public.notifications for select to authenticated using (user_id = auth.uid());
+create policy notifications_mark_read on public.notifications for update to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy certificates_own on public.certificates for select to authenticated
+  using (user_id = auth.uid() or public.is_parent_of(user_id) or public.has_role('admin'));
+
+-- Students may only change read_at on notifications and their own profile fields.
+revoke update on public.notifications from authenticated;
+grant update (read_at) on public.notifications to authenticated;
+revoke update on public.profiles from authenticated;
+grant update (full_name, phone, avatar_url, school, education_level, class_name, subjects_of_interest, exam_targets, timezone)
+  on public.profiles to authenticated;
+
+-- Public certificate check (code → name, course, date only).
+create or replace function public.verify_certificate(_code text)
+returns table (student_name text, course_title text, issued_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select student_name, course_title, issued_at from public.certificates where certificate_code = upper(trim(_code))
+$$;
+
+grant execute on function public.verify_certificate(text) to anon, authenticated;
+grant execute on function public.record_lesson_progress(uuid,int,int,boolean) to authenticated;
+grant execute on function public.my_course_progress() to authenticated;
+grant execute on function public.has_course_access(uuid,uuid) to authenticated;
+revoke execute on function public.has_course_access(uuid,uuid) from anon;
+
+-- ───────────────────────── Storage: private learning materials ─────────────────────────
+insert into storage.buckets (id, name, public) values ('learning-materials','learning-materials', false)
+  on conflict (id) do nothing;
+insert into storage.buckets (id, name, public) values ('avatars','avatars', true)
+  on conflict (id) do nothing;
+
+-- files are stored as <course_id>/<filename>; students with access can create signed URLs to read them
+create policy materials_storage_read on storage.objects for select to authenticated
+  using (bucket_id = 'learning-materials'
+         and exists (select 1 from public.learning_materials m
+                     where m.storage_path = name and m.downloadable and public.has_course_access(m.course_id)));
+create policy avatars_own_write on storage.objects for insert to authenticated
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy avatars_own_update on storage.objects for update to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- LifeChanger Tutors — CBT examinations with server-side scoring.
+-- Students never read question_options.is_correct directly: they get questions through
+-- get_exam_paper() while an attempt is open, and correct answers only through
+-- get_attempt_review() after they submit.
+
+create table public.examinations (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  exam_body text not null,                  -- WAEC | NECO | JAMB | BECE | Common Entrance | IJMB | ...
+  subject_id uuid references public.subjects(id),
+  course_id uuid references public.courses(id), -- set when the exam belongs to a paid course
+  description text,
+  duration_minutes int not null check (duration_minutes between 1 and 600),
+  pass_mark int not null default 50 check (pass_mark between 0 and 100),
+  shuffle_questions boolean not null default true,
+  is_published boolean not null default false,
+  created_by uuid references auth.users(id),
+  created_at timestamptz not null default now()
+);
+
+create table public.questions (
+  id uuid primary key default gen_random_uuid(),
+  examination_id uuid not null references public.examinations(id) on delete cascade,
+  body text not null,
+  explanation text,
+  position int not null default 0
+);
+create index questions_exam_idx on public.questions(examination_id, position);
+
+create table public.question_options (
+  id uuid primary key default gen_random_uuid(),
+  question_id uuid not null references public.questions(id) on delete cascade,
+  label char(1) not null check (label in ('A','B','C','D','E')),
+  body text not null,
+  is_correct boolean not null default false,
+  unique (question_id, label)
+);
+-- exactly one correct option per question
+create unique index one_correct_option on public.question_options(question_id) where is_correct;
+
+create table public.examination_attempts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  examination_id uuid not null references public.examinations(id) on delete cascade,
+  question_order uuid[] not null,
+  started_at timestamptz not null default now(),
+  deadline_at timestamptz not null,
+  submitted_at timestamptz,
+  status public.attempt_status not null default 'in_progress',
+  total_questions int not null,
+  correct_count int,
+  incorrect_count int,
+  unanswered_count int,
+  score_percent numeric(5,2),
+  time_spent_seconds int
+);
+create index attempts_user_idx on public.examination_attempts(user_id, started_at desc);
+
+create table public.examination_answers (
+  attempt_id uuid not null references public.examination_attempts(id) on delete cascade,
+  question_id uuid not null references public.questions(id) on delete cascade,
+  option_id uuid references public.question_options(id),
+  answered_at timestamptz not null default now(),
+  primary key (attempt_id, question_id)
+);
+
+alter table public.examinations enable row level security;
+alter table public.questions enable row level security;
+alter table public.question_options enable row level security;
+alter table public.examination_attempts enable row level security;
+alter table public.examination_answers enable row level security;
+
+-- Students see the list of published exams; questions and options only through the functions below.
+create policy exams_read on public.examinations for select to authenticated
+  using (is_published or public.has_role('admin') or public.has_role('instructor'));
+create policy questions_staff on public.questions for select to authenticated
+  using (public.has_role('admin') or public.has_role('instructor'));
+create policy options_staff on public.question_options for select to authenticated
+  using (public.has_role('admin') or public.has_role('instructor'));
+create policy attempts_read on public.examination_attempts for select to authenticated
+  using (user_id = auth.uid() or public.is_parent_of(user_id) or public.has_role('admin'));
+create policy answers_read on public.examination_answers for select to authenticated
+  using (exists (select 1 from public.examination_attempts a where a.id = attempt_id and a.user_id = auth.uid()));
+
+create or replace function public.can_take_exam(_exam uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.examinations e where e.id = _exam and e.is_published
+                 and (e.course_id is null or public.has_course_access(e.course_id)))
+$$;
+
+-- Finish an attempt and score it. Internal: called by submit_exam and when an expired attempt is touched.
+create or replace function public._finalise_attempt(_attempt uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare a public.examination_attempts; _correct int; _answered int;
+begin
+  select * into a from public.examination_attempts where id = _attempt for update;
+  if a.status = 'submitted' then return; end if;
+  select count(*) filter (where o.is_correct), count(ans.option_id)
+    into _correct, _answered
+  from public.examination_answers ans
+  left join public.question_options o on o.id = ans.option_id
+  where ans.attempt_id = _attempt;
+  update public.examination_attempts set
+    status = 'submitted',
+    submitted_at = least(now(), a.deadline_at),
+    correct_count = _correct,
+    incorrect_count = _answered - _correct,
+    unanswered_count = a.total_questions - _answered,
+    score_percent = case when a.total_questions = 0 then 0 else round(_correct * 100.0 / a.total_questions, 2) end,
+    time_spent_seconds = extract(epoch from (least(now(), a.deadline_at) - a.started_at))::int
+  where id = _attempt;
+  insert into public.notifications (user_id, kind, title, body, link)
+  select a.user_id, 'result', 'Result ready: ' || e.title,
+         'You scored ' || round(_correct * 100.0 / greatest(a.total_questions,1)) || '%.',
+         '/student/cbt/result/' || a.id
+  from public.examinations e where e.id = a.examination_id;
+end $$;
+
+-- Start (or resume) an attempt. Returns the attempt id.
+create or replace function public.start_exam(_exam uuid) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare _id uuid; _e public.examinations; _order uuid[];
+begin
+  if auth.uid() is null then raise exception 'Not signed in'; end if;
+  if not public.can_take_exam(_exam) then raise exception 'This examination is not available to you'; end if;
+  -- close any open attempt whose time is up
+  perform public._finalise_attempt(id) from public.examination_attempts
+    where user_id = auth.uid() and examination_id = _exam and status = 'in_progress' and deadline_at <= now();
+  select id into _id from public.examination_attempts
+    where user_id = auth.uid() and examination_id = _exam and status = 'in_progress' limit 1;
+  if _id is not null then return _id; end if;
+  select * into _e from public.examinations where id = _exam;
+  select case when _e.shuffle_questions then array_agg(id order by random()) else array_agg(id order by position) end
+    into _order from public.questions where examination_id = _exam;
+  if _order is null then raise exception 'This examination has no questions yet'; end if;
+  insert into public.examination_attempts (user_id, examination_id, question_order, deadline_at, total_questions)
+  values (auth.uid(), _exam, _order, now() + make_interval(mins => _e.duration_minutes), array_length(_order,1))
+  returning id into _id;
+  return _id;
+end $$;
+
+-- The paper for an open attempt: questions in the attempt's order, options WITHOUT the correct flag,
+-- and the student's saved answers.
+create or replace function public.get_exam_paper(_attempt uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare a public.examination_attempts; _e public.examinations; _qs jsonb;
+begin
+  select * into a from public.examination_attempts where id = _attempt and user_id = auth.uid();
+  if a.id is null then raise exception 'Attempt not found'; end if;
+  if a.status = 'in_progress' and a.deadline_at <= now() then
+    perform public._finalise_attempt(_attempt);
+    select * into a from public.examination_attempts where id = _attempt;
+  end if;
+  select * into _e from public.examinations where id = a.examination_id;
+  select jsonb_agg(jsonb_build_object(
+           'id', q.id, 'body', q.body,
+           'selected', (select ans.option_id from public.examination_answers ans where ans.attempt_id = _attempt and ans.question_id = q.id),
+           'options', (select jsonb_agg(jsonb_build_object('id', o.id, 'label', o.label, 'body', o.body) order by o.label)
+                       from public.question_options o where o.question_id = q.id))
+         order by t.ord)
+    into _qs
+  from unnest(a.question_order) with ordinality as t(qid, ord)
+  join public.questions q on q.id = t.qid;
+  return jsonb_build_object(
+    'attempt_id', a.id, 'status', a.status, 'title', _e.title, 'exam_body', _e.exam_body,
+    'deadline_at', a.deadline_at, 'server_now', now(), 'total', a.total_questions,
+    'questions', case when a.status = 'in_progress' then coalesce(_qs,'[]'::jsonb) else '[]'::jsonb end);
+end $$;
+
+-- Save or change one answer while the attempt is open and in time.
+create or replace function public.save_answer(_attempt uuid, _question uuid, _option uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare a public.examination_attempts;
+begin
+  select * into a from public.examination_attempts where id = _attempt and user_id = auth.uid();
+  if a.id is null then raise exception 'Attempt not found'; end if;
+  if a.status <> 'in_progress' then raise exception 'This attempt has already been submitted'; end if;
+  if a.deadline_at <= now() then perform public._finalise_attempt(_attempt); raise exception 'Time is up'; end if;
+  if not (_question = any(a.question_order)) then raise exception 'Question is not part of this attempt'; end if;
+  if _option is not null and not exists (select 1 from public.question_options where id = _option and question_id = _question) then
+    raise exception 'Option does not belong to this question';
+  end if;
+  insert into public.examination_answers (attempt_id, question_id, option_id)
+  values (_attempt, _question, _option)
+  on conflict (attempt_id, question_id) do update set option_id = excluded.option_id, answered_at = now();
+end $$;
+
+create or replace function public.submit_exam(_attempt uuid) returns uuid
+language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from public.examination_attempts where id = _attempt and user_id = auth.uid()) then
+    raise exception 'Attempt not found';
+  end if;
+  perform public._finalise_attempt(_attempt);
+  return _attempt;
+end $$;
+
+-- Review after submission: every question with the student's choice, the correct option and the explanation.
+create or replace function public.get_attempt_review(_attempt uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare a public.examination_attempts; _e public.examinations; _qs jsonb;
+begin
+  select * into a from public.examination_attempts where id = _attempt
+    and (user_id = auth.uid() or public.is_parent_of(user_id) or public.has_role('admin'));
+  if a.id is null then raise exception 'Attempt not found'; end if;
+  if a.status = 'in_progress' and a.deadline_at <= now() then
+    perform public._finalise_attempt(_attempt); select * into a from public.examination_attempts where id = _attempt;
+  end if;
+  if a.status <> 'submitted' then raise exception 'Submit the examination to see the review'; end if;
+  select * into _e from public.examinations where id = a.examination_id;
+  select jsonb_agg(jsonb_build_object(
+           'id', q.id, 'body', q.body, 'explanation', q.explanation,
+           'selected', ans.option_id,
+           'correct', (select o.id from public.question_options o where o.question_id = q.id and o.is_correct),
+           'options', (select jsonb_agg(jsonb_build_object('id', o.id, 'label', o.label, 'body', o.body) order by o.label)
+                       from public.question_options o where o.question_id = q.id))
+         order by t.ord) into _qs
+  from unnest(a.question_order) with ordinality as t(qid, ord)
+  join public.questions q on q.id = t.qid
+  left join public.examination_answers ans on ans.attempt_id = a.id and ans.question_id = q.id;
+  return jsonb_build_object(
+    'attempt_id', a.id, 'title', _e.title, 'exam_body', _e.exam_body, 'pass_mark', _e.pass_mark,
+    'total', a.total_questions, 'correct', a.correct_count, 'incorrect', a.incorrect_count,
+    'unanswered', a.unanswered_count, 'score_percent', a.score_percent,
+    'time_spent_seconds', a.time_spent_seconds, 'submitted_at', a.submitted_at,
+    'questions', coalesce(_qs,'[]'::jsonb));
+end $$;
+
+revoke execute on function public._finalise_attempt(uuid) from public, anon, authenticated;
+grant execute on function public.start_exam(uuid), public.get_exam_paper(uuid), public.save_answer(uuid,uuid,uuid),
+  public.submit_exam(uuid), public.get_attempt_review(uuid), public.can_take_exam(uuid) to authenticated;
+
+-- LifeChanger Tutors — seed data.
+-- Programmes, classes, subjects and plans are real structure from the academy brief.
+-- Courses, lessons, videos and the practice exam below are DEMONSTRATION content to test the
+-- dashboard; replace them with the academy's own lessons before launch.
+
+insert into public.programmes (slug, name, position) values
+ ('primary','Primary School',1),('jss','Junior Secondary School',2),('sss','Senior Secondary School',3),
+ ('university','University / Undergraduate',4),('exam','Examination Preparation',5);
+
+insert into public.classes (programme_id, name, position)
+select p.id, c.name, c.pos from public.programmes p
+join (values
+ ('primary','Primary 1',1),('primary','Primary 2',2),('primary','Primary 3',3),('primary','Primary 4',4),('primary','Primary 5',5),('primary','Primary 6',6),
+ ('jss','JSS 1',1),('jss','JSS 2',2),('jss','JSS 3',3),
+ ('sss','SS1',1),('sss','SS2',2),('sss','SS3',3),
+ ('university','200 Level',1),('university','400 Level',2)
+) as c(prog,name,pos) on c.prog = p.slug;
+
+insert into public.departments (programme_id, name)
+select id, d from public.programmes, unnest(array['Science','Social Science / Commercial','Arts']) d where slug = 'sss';
+
+insert into public.subjects (slug, name) values
+ ('mathematics','Mathematics'),('english','English Language'),('verbal-reasoning','Verbal Reasoning'),
+ ('quantitative-reasoning','Quantitative Reasoning'),('basic-science','Basic Science'),('digital-technology','Digital Technology'),
+ ('social-studies','Social Studies'),('physics','Physics'),('chemistry','Chemistry'),('biology','Biology'),
+ ('further-mathematics','Further Mathematics'),('commerce','Commerce'),('financial-accounting','Financial Accounting'),
+ ('marketing','Marketing'),('literature','Literature in English'),('crs','Christian Religious Studies'),('government','Government'),
+ ('algebra','Algebra'),('statistics','Statistics'),('calculus','Calculus'),('differential-equations','Differential Equations');
+
+insert into public.subscription_plans (code, name, price_kobo, duration_days) values
+ ('monthly','Monthly',500000,30),('termly','Termly (3 months)',1000000,91),('annual','Annual',3500000,365);
+
+-- ── Demonstration courses ──
+with p as (select slug, id from public.programmes), c as (select name, id from public.classes), s as (select slug, id from public.subjects),
+d as (select id from public.departments where name = 'Science')
+insert into public.courses (slug, title, description, objectives, programme_id, class_id, department_id, subject_id, exam_body, instructor_name, price_kobo, access_days, is_published)
+values
+ ('ss2-physics','SS2 Physics: Mechanics & Motion','Motion, Newton''s laws, work, energy and power with worked WAEC-style calculations. (Demo course)',
+   array['Describe motion with equations','Apply Newton''s three laws','Solve work, energy and power problems'],
+   (select id from p where slug='sss'),(select id from c where name='SS2'),(select id from d),(select id from s where slug='physics'),'WAEC','LifeChanger Tutors',250000,30,true),
+ ('ss2-mathematics','SS2 Mathematics','Quadratic equations, indices, logarithms and sequences. (Demo course)',
+   array['Solve quadratic equations three ways','Use laws of indices and logarithms','Find nth terms of sequences'],
+   (select id from p where slug='sss'),(select id from c where name='SS2'),null,(select id from s where slug='mathematics'),'WAEC','LifeChanger Tutors',250000,30,true),
+ ('jamb-english','JAMB Use of English','Lexis and structure, comprehension and oral English for UTME. (Demo course)',
+   array['Answer lexis and structure questions quickly','Read comprehension passages for detail','Master oral English sounds'],
+   (select id from p where slug='exam'),null,null,(select id from s where slug='english'),'JAMB','LifeChanger Tutors',400000,120,true);
+
+-- modules and lessons
+with m(course, title, pos) as (values
+ ('ss2-physics','Motion and Kinematics',1),('ss2-physics','Newton''s Laws of Motion',2),('ss2-physics','Work, Energy and Power',3),
+ ('ss2-mathematics','Quadratic Equations',1),('ss2-mathematics','Indices and Logarithms',2),
+ ('jamb-english','Lexis and Structure',1),('jamb-english','Comprehension',2))
+insert into public.course_modules (course_id, title, position)
+select c.id, m.title, m.pos from m join public.courses c on c.slug = m.course;
+
+with l(course, module, title, secs, pos, preview) as (values
+ ('ss2-physics','Motion and Kinematics','Distance, displacement, speed and velocity',540,1,true),
+ ('ss2-physics','Motion and Kinematics','Equations of uniformly accelerated motion',720,2,false),
+ ('ss2-physics','Newton''s Laws of Motion','Newton''s first law and inertia',480,1,false),
+ ('ss2-physics','Newton''s Laws of Motion','F = ma: Newton''s second law',660,2,false),
+ ('ss2-physics','Newton''s Laws of Motion','Action and reaction',420,3,false),
+ ('ss2-physics','Work, Energy and Power','Work done by a force',600,1,false),
+ ('ss2-mathematics','Quadratic Equations','Solving by factorisation',600,1,true),
+ ('ss2-mathematics','Quadratic Equations','Completing the square',660,2,false),
+ ('ss2-mathematics','Quadratic Equations','The quadratic formula',600,3,false),
+ ('ss2-mathematics','Indices and Logarithms','Laws of indices',540,1,false),
+ ('jamb-english','Lexis and Structure','Synonyms and antonyms',480,1,true),
+ ('jamb-english','Lexis and Structure','Concord and tenses',600,2,false),
+ ('jamb-english','Comprehension','Reading for the main idea',540,1,false))
+insert into public.lessons (course_id, module_id, title, duration_seconds, position, is_preview, description)
+select c.id, cm.id, l.title, l.secs, l.pos, l.preview, 'Demo lesson — replace with the academy''s recorded lesson.'
+from l join public.courses c on c.slug = l.course
+join public.course_modules cm on cm.course_id = c.id and cm.title = l.module;
+
+-- Demo video: a public sample clip so the player and progress tracking can be tested.
+insert into public.lesson_media (lesson_id, provider, video_ref)
+select id, 'url', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4' from public.lessons;
+
+-- ── Demonstration CBT: JAMB Mathematics practice (10 questions) ──
+with e as (
+  insert into public.examinations (title, exam_body, subject_id, description, duration_minutes, pass_mark, is_published)
+  values ('JAMB Mathematics Practice Test 1','JAMB',(select id from public.subjects where slug='mathematics'),
+          'Ten UTME-style questions. Demo practice test.', 15, 50, true)
+  returning id
+), q(pos, body, expl, a, b, c, d, ans) as (values
+ (1,'If 3x − 7 = 2x + 5, find x.','Subtract 2x from both sides: x − 7 = 5, so x = 12.','2','12','−2','5','B'),
+ (2,'Simplify 2³ × 2⁴.','Add the indices: 2³⁺⁴ = 2⁷ = 128.','64','128','256','32','B'),
+ (3,'Find the roots of x² − 5x + 6 = 0.','(x − 2)(x − 3) = 0, so x = 2 or 3.','2 and 3','−2 and −3','1 and 6','−1 and 6','A'),
+ (4,'Evaluate log₁₀ 1000.','10³ = 1000, so log₁₀ 1000 = 3.','2','3','10','100','B'),
+ (5,'The mean of 4, 6, 8, 10 and 12 is','Sum = 40; 40 ÷ 5 = 8.','6','7','8','9','C'),
+ (6,'Express 0.000345 in standard form.','Move the decimal point 4 places: 3.45 × 10⁻⁴.','3.45 × 10⁻³','3.45 × 10⁻⁴','34.5 × 10⁻⁵','3.45 × 10⁴','B'),
+ (7,'Find the 10th term of the sequence 3, 7, 11, 15, …','a = 3, d = 4: T₁₀ = 3 + 9 × 4 = 39.','39','43','40','35','A'),
+ (8,'A trader sells a radio for ₦12,000 at a profit of 20%. Find the cost price.','Cost = 12,000 ÷ 1.2 = ₦10,000.','₦9,600','₦10,000','₦14,400','₦11,000','B'),
+ (9,'If y varies directly as x and y = 12 when x = 3, find y when x = 5.','k = 12 ÷ 3 = 4, so y = 4 × 5 = 20.','15','20','24','36','B'),
+ (10,'Find the area of a circle of radius 7 cm. (Take π = 22/7)','A = πr² = 22/7 × 49 = 154 cm².','44 cm²','154 cm²','308 cm²','22 cm²','B')
+), qi as (
+  insert into public.questions (examination_id, body, explanation, position)
+  select (select id from e), q.body, q.expl, q.pos from q
+  returning id, position
+)
+insert into public.question_options (question_id, label, body, is_correct)
+select qi.id, o.label, o.body, o.label = q.ans
+from qi join q on q.pos = qi.position
+cross join lateral (values ('A', q.a), ('B', q.b), ('C', q.c), ('D', q.d)) as o(label, body);
+
+-- ── Accounts that signed up before this setup: give them a profile and a role ──
+insert into public.profiles (id, full_name, email, phone, education_level, class_name)
+select u.id, coalesce(u.raw_user_meta_data->>'full_name',''), u.email, u.raw_user_meta_data->>'phone',
+       u.raw_user_meta_data->>'education_level', u.raw_user_meta_data->>'class_name'
+from auth.users u where not exists (select 1 from public.profiles p where p.id = u.id);
+
+insert into public.user_roles (user_id, role)
+select u.id, case when u.raw_user_meta_data->>'role' = 'parent' then 'parent' else 'student' end::public.app_role
+from auth.users u where not exists (select 1 from public.user_roles r where r.user_id = u.id);
+
+notify pgrst, 'reload schema';
