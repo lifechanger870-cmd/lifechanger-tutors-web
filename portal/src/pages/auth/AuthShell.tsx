@@ -18,7 +18,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
             ))}
           </ul>
         </div>
-        <p className="text-sm text-[#A9BEDF]">Need help? WhatsApp 08061285313 · lifechangertutorial@gmail.com</p>
+        <p className="text-sm text-[#A9BEDF]">Need help? WhatsApp 08061285313 · admin@lifechangertutors.com</p>
       </aside>
       <main className="flex items-center justify-center bg-white px-5 py-12">
         <div className="w-full max-w-md">

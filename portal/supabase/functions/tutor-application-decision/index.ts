@@ -22,7 +22,7 @@ function layout(title: string, body: string) {
   <table role="presentation" width="100%" style="max-width:560px;background:#fff;border-radius:16px;overflow:hidden">
     <tr><td style="background:#001D57;padding:20px 28px;color:#fff;font-size:18px;font-weight:bold">LifeChanger Tutors<div style="font-size:12px;font-weight:normal;color:#9BE04A">Quality Education Without Boundaries</div></td></tr>
     <tr><td style="padding:28px"><h1 style="margin:0 0 16px;font-size:22px">${title}</h1>${body}</td></tr>
-    <tr><td style="padding:16px 28px;background:#F3F7FA;font-size:12px;color:#4A5B7A">LifeChanger Online Academy · 32 Rwangpam Street, Jos · 08061285313, 08080652279 · lifechangertutorial@gmail.com</td></tr>
+    <tr><td style="padding:16px 28px;background:#F3F7FA;font-size:12px;color:#4A5B7A">LifeChanger Online Academy · 32 Rwangpam Street, Jos · 08061285313, 08080652279 · admin@lifechangertutors.com</td></tr>
   </table></td></tr></table></body></html>`
 }
 
