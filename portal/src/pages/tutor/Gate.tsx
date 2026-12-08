@@ -50,7 +50,7 @@ export function TutorGate({ children }: { children: ReactNode }) {
             </div>
           </Card>
         )}
-        {p?.status !== 'suspended' && <ApplicationForm submitLabel={p ? 'Save changes' : 'Submit application'} />}
+        {p && p.status !== 'suspended' && <ApplicationForm submitLabel={p ? 'Save changes' : 'Submit application'} />}
       </main>
     </div>
   )

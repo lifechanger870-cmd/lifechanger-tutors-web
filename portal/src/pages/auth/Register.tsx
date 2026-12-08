@@ -20,13 +20,14 @@ export default function Register() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const [role, setRole] = useState<'student' | 'parent' | 'tutor'>(params.get('as') === 'tutor' ? 'tutor' : 'student')
+  const [role, setRole] = useState<'student' | 'parent'>('student')
   const [form, setForm] = useState({ full_name: '', email: '', phone: '', password: '', level: 'Senior Secondary', class_name: 'SS1' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [sentTo, setSentTo] = useState<string | null>(null)
 
-  if (user) return <Navigate to={role === 'tutor' ? '/tutor' : '/'} replace />
+  if (params.get('as') === 'tutor') return <Navigate to="/apply-tutor" replace />
+  if (user) return <Navigate to="/" replace />
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }))
 
   async function onSubmit(e: FormEvent) {
@@ -37,7 +38,7 @@ export default function Register() {
       email: form.email,
       password: form.password,
       options: {
-        emailRedirectTo: `${window.location.origin}${role === 'tutor' ? '/tutor' : '/student'}`,
+        emailRedirectTo: `${window.location.origin}/student`,
         data: {
           role, full_name: form.full_name.trim(), phone: form.phone.trim(),
           education_level: role === 'student' ? form.level : null,
@@ -47,7 +48,7 @@ export default function Register() {
     })
     setBusy(false)
     if (error) { setError(authErrorMessage(error.message)); return }
-    if (data.session) navigate(role === 'tutor' ? '/tutor' : '/student', { replace: true })
+    if (data.session) navigate('/student', { replace: true })
     else setSentTo(form.email)
   }
 
@@ -71,16 +72,16 @@ export default function Register() {
       <form onSubmit={onSubmit} className="mt-8 space-y-4">
         <fieldset>
           <legend className="mb-2 text-sm font-semibold text-ink-muted">I am joining as</legend>
-          <div className="grid grid-cols-3 gap-2">
-            {(['student', 'parent', 'tutor'] as const).map((r) => (
+          <div className="grid grid-cols-2 gap-2">
+            {(['student', 'parent'] as const).map((r) => (
               <button key={r} type="button" aria-pressed={role === r} onClick={() => setRole(r)}
                 className={cn('rounded-xl border-2 px-3 py-3 text-left transition-colors', role === r ? 'border-brand bg-brand-50' : 'border-line hover:border-ink-muted')}>
                 <span className="block font-semibold capitalize text-navy">{r}</span>
-                <span className="text-xs text-ink-muted">{r === 'student' ? 'Learn and book tutors' : r === 'parent' ? 'Follow your child' : 'Apply to teach'}</span>
+                <span className="text-xs text-ink-muted">{r === 'student' ? 'Learn and book tutors' : 'Follow your child'}</span>
               </button>
             ))}
           </div>
-          {role === 'tutor' && <p className="mt-2 text-xs text-ink-muted">After creating your account you’ll fill in the tutor application. You appear to students once the academy approves it.</p>}
+          <p className="mt-2 text-xs text-ink-muted">Want to teach? <Link to="/apply-tutor" className="font-semibold text-brand hover:underline">Apply as a tutor</Link> — no account needed.</p>
         </fieldset>
         <Field label="Full name"><Input required autoComplete="name" value={form.full_name} onChange={set('full_name')} /></Field>
         <div className="grid gap-4 sm:grid-cols-2">

@@ -11,6 +11,7 @@ import { Dialog, Textarea } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState, ErrorState, PageHeader } from '@/components/States'
 import { errorMessage, formatDate, initials, naira } from '@/lib/utils'
+import { TutorTabs } from './Applications'
 
 export function TutorsList() {
   const [status, setStatus] = useState<TutorStatus | ''>('')
@@ -21,7 +22,8 @@ export function TutorsList() {
   const rows = q.data ?? []
   return (
     <div>
-      <PageHeader title="Tutors" subtitle="Applications and verified tutors. Tutors only appear to students once you approve them." />
+      <PageHeader title="Tutors" subtitle="Approved tutors and anyone who applied with an account. Suspend a tutor to hide them from students." />
+      <TutorTabs active="tutors" />
       <Card className="mb-5 flex flex-wrap gap-3 p-4">
         <label className="relative min-w-[240px] flex-1">
           <span className="sr-only">Search tutors</span>
@@ -33,7 +35,7 @@ export function TutorsList() {
         </Select>
       </Card>
       {q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : q.isLoading ? <Skeleton className="h-80" /> : rows.length === 0 ? (
-        <EmptyState icon={UserCheck} title="No tutors here" body="Tutors apply by registering with “Tutor” selected, or from the website’s Become a tutor link (/register?as=tutor)." />
+        <EmptyState icon={UserCheck} title="No tutors here" body="Approved applications appear here. New applications are under the Applications tab." />
       ) : (
         <Card className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-sm">

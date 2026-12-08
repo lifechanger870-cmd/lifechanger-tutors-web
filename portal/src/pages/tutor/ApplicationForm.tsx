@@ -10,7 +10,7 @@ import { Field, Input, Select } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/dialog'
 import { cn, errorMessage, initials } from '@/lib/utils'
 
-function Chips({ options, value, onChange, label }: { options: string[]; value: string[]; onChange: (v: string[]) => void; label: string }) {
+export function Chips({ options, value, onChange, label }: { options: string[]; value: string[]; onChange: (v: string[]) => void; label: string }) {
   return (
     <fieldset>
       <legend className="mb-2 text-sm font-semibold">{label}</legend>

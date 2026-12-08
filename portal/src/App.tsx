@@ -42,6 +42,9 @@ import InstructorStudents from '@/pages/instructor/Students'
 import FindTutor from '@/pages/student/FindTutor'
 import TutorPublicProfile from '@/pages/student/TutorProfile'
 import { TutorDetail as AdminTutorDetail, TutorsList as AdminTutors } from '@/pages/admin/Tutors'
+import { ApplicationDetail as AdminApplicationDetail, ApplicationsList as AdminApplications } from '@/pages/admin/Applications'
+import ApplyTutor from '@/pages/public/ApplyTutor'
+import { ChangePasswordGate } from '@/components/ChangePasswordGate'
 import AdminTutorBookings from '@/pages/admin/TutorBookings'
 import { TutorLayout } from '@/components/layout/TutorLayout'
 import { TutorGate } from '@/pages/tutor/Gate'
@@ -157,7 +160,9 @@ function SetupNotice() {
 export default function App() {
   if (!supabaseConfigured) return <SetupNotice />
   return (
+    <ChangePasswordGate>
     <Routes>
+      <Route path="/apply-tutor" element={<ApplyTutor />} />
       <Route path="/" element={<HomeRedirect />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
@@ -196,6 +201,8 @@ export default function App() {
         <Route path="team" element={<AdminTeam />} />
         <Route path="activity" element={<AdminActivity />} />
         <Route path="tutors" element={<AdminTutors />} />
+        <Route path="tutors/applications" element={<AdminApplications />} />
+        <Route path="tutors/applications/:id" element={<AdminApplicationDetail />} />
         <Route path="tutors/:id" element={<AdminTutorDetail />} />
         <Route path="bookings" element={<AdminTutorBookings />} />
         <Route path="payouts" element={<Soon title="Tutor Payouts" body="Tutor earnings after commission, payout requests and transfers arrive with online payments (Phase 4). Until then, pay tutors directly and keep the transfer references." />} />
@@ -226,5 +233,6 @@ export default function App() {
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </ChangePasswordGate>
   )
 }

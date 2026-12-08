@@ -43,6 +43,10 @@
     {
       "source": "/tutor/:path*",
       "destination": "/app.html"
+    },
+    {
+      "source": "/apply-tutor",
+      "destination": "/app.html"
     }
   ],
   "headers": [

@@ -226,3 +226,65 @@ export const BOOKING_STATUS: Record<BookingStatus, { label: string; tone: 'green
   refunded: { label: 'Refunded', tone: 'grey' },
 }
 export const bookingCode = (id: string) => id.slice(0, 8).toUpperCase()
+
+// ───────── public tutor applications (no account) ─────────
+export interface TutorApplication {
+  id: string; email: string; full_name: string; phone: string; photo_path: string | null; city: string; state: string; area: string | null
+  qualification: string; institution: string; bio: string; subjects: string[]; levels: string[]; experience_years: number; teaching_method: TeachingMethod
+  rate_online_kobo: number | null; rate_physical_kobo: number | null; working_days: string | null; working_hours: string | null
+  bank_name: string | null; account_number: string | null; account_name: string | null; cv_path: string
+  documents: { title: string; kind: DocKind; path: string }[]
+  status: 'pending' | 'under_review' | 'approved' | 'rejected'; admin_note: string | null; reviewed_at: string | null; user_id: string | null
+  received_email_at: string | null; decision_email_at: string | null; created_at: string
+}
+export const APPLICATION_STATUS: Record<TutorApplication['status'], { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'grey' }> = {
+  pending: { label: 'New', tone: 'blue' }, under_review: { label: 'Under review', tone: 'amber' }, approved: { label: 'Approved', tone: 'green' }, rejected: { label: 'Not accepted', tone: 'red' },
+}
+
+/** Upload one file for an application that hasn't been submitted yet. */
+export async function uploadApplicationFile(appId: string, file: File, label: string) {
+  const path = `applications/${appId}/${label}-${Date.now()}-${file.name.replace(/[^\w.-]+/g, '_').slice(-60)}`
+  const { error } = await supabase.storage.from('tutor-documents').upload(path, file, { contentType: file.type || undefined, upsert: false })
+  if (error) throw new Error(/mime|type/i.test(error.message) ? `${file.name}: use a PDF, Word document or photo` : /size|large/i.test(error.message) ? `${file.name} is too large (10 MB max)` : error.message)
+  return path
+}
+export async function submitApplication(id: string, data: Record<string, unknown>) {
+  await unwrap(supabase.rpc('submit_tutor_application', { _id: id, _a: data }))
+  // the confirmation email is best-effort: the application is saved either way
+  await supabase.functions.invoke('tutor-application-received', { body: { application_id: id } }).catch(() => undefined)
+}
+
+export const useApplications = (status: TutorApplication['status'] | '') => useQuery({
+  queryKey: ['admin', 'applications', status],
+  queryFn: () => {
+    let q = supabase.from('tutor_applications').select('*').order('created_at', { ascending: false }).limit(300)
+    if (status) q = q.eq('status', status)
+    return unwrap<TutorApplication[]>(q)
+  },
+})
+export const useApplication = (id: string | undefined) => useQuery({
+  queryKey: ['admin', 'application', id], enabled: !!id,
+  queryFn: () => unwrap<TutorApplication>(supabase.from('tutor_applications').select('*').eq('id', id!).single()),
+})
+export function useApplicationStatus() {
+  const done = useAdminDone()
+  return useMutation({ mutationFn: (v: { id: string; status: 'pending' | 'under_review'; note?: string }) => unwrap(supabase.rpc('admin_set_application_status', { _id: v.id, _status: v.status, _note: v.note ?? null })), onSuccess: done })
+}
+export interface DecisionResult { ok: boolean; emailed: boolean; emailError?: string; login_email?: string; temporary_password?: string }
+export function useDecideApplication() {
+  const done = useAdminDone()
+  return useMutation({
+    mutationFn: async (v: { id: string; decision: 'approve' | 'reject'; note: string }): Promise<DecisionResult> => {
+      const { data, error } = await supabase.functions.invoke('tutor-application-decision', { body: { application_id: v.id, decision: v.decision, note: v.note } })
+      if (error) {
+        // the function's own message is in the response body
+        let msg = error.message
+        try { const ctx = (error as { context?: Response }).context; if (ctx) msg = (await ctx.json()).error ?? msg } catch { /* keep msg */ }
+        if (/Failed to send a request|Failed to fetch/i.test(msg)) msg = 'The approval service isn’t set up yet. Deploy the “tutor-application-decision” Edge Function in Supabase.'
+        throw new Error(msg)
+      }
+      return data as DecisionResult
+    },
+    onSuccess: done,
+  })
+}

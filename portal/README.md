@@ -25,6 +25,7 @@ notifications and certificates — all protected by Row Level Security.
    - `supabase/migrations/20261208000005_instructors.sql`
    - `supabase/migrations/20261208000006_marketplace.sql`
    - `supabase/migrations/20261208000007_tutor_cv.sql`
+   - `supabase/migrations/20261208000008_tutor_applications.sql`
    - `supabase/seed.sql` — programmes, classes, subjects, the three plans, plus **demo** courses,
      lessons and a 10-question JAMB Maths practice test so you can try everything.
 4. Optional, development only: sign up a test student in the app, put its email into
@@ -75,14 +76,17 @@ RLS and the `is_course_instructor()` check in the database, not just the UI.
 
 ## Tutor marketplace (Phase 3)
 
-1. **Apply:** a tutor registers with *Tutor* selected (`/register?as=tutor`, linked from the website's
-   "Apply to teach"). They get no role yet and land on `/tutor`, which shows the application form:
-   photo, location, qualification, subjects, levels, online/physical rates, preferred hours, a CV
-   (required; PDF or Word, replaceable while waiting), bank
-   account (private table) and certificate/ID uploads (private `tutor-documents` bucket).
-2. **Verify:** *Admin → Tutors* lists applications. Open one to read documents, verify the bank account,
-   and Approve / Mark under review / Ask for changes / Suspend (tutor is notified). Approval grants the
-   `tutor` role and lists them in *Find a Tutor*.
+1. **Apply (no account):** the website's "Apply to teach" opens `/apply-tutor`, a public form: details,
+   photo, qualification, CV (required), certificates/ID, subjects, levels, rates, hours and optional bank
+   account. Files go to `tutor-documents/applications/<id>/…` (write-only for the public, and only until the
+   application is submitted). The `tutor-application-received` Edge Function emails the applicant
+   "we've received your application" and tells the academy.
+2. **Decide:** *Admin → Tutors → Applications*. Open one to read the CV and documents, then **Approve** or
+   **Decline**. The `tutor-application-decision` Edge Function (admins only) creates the tutor's login with
+   a temporary password (or reuses an existing account with that email), turns the application into an
+   approved tutor profile, and emails "Congratulations" with the login details. On first login the tutor
+   must choose their own password. Declining emails the reason. If email isn't working, the admin is shown
+   the login details to pass on.
 3. **Availability:** the tutor sets weekly hours (Nigeria time) per day, online/physical or both.
 4. **Book:** students use *Find a Tutor* (subject, level, online/physical, city, search), open a profile,
    pick a day and free start time (whole hours, ≥3 h ahead, 1–4 h) and request. The server checks the slot
@@ -99,6 +103,18 @@ RLS and the `is_course_instructor()` check in the database, not just the UI.
    due). Admins can cancel anything and mark refunds as sent.
 
 Earnings after commission, payout requests and transfers come with Phase 4 (Paystack).
+
+## Edge Functions and email
+
+`supabase/functions/tutor-application-received` and `supabase/functions/tutor-application-decision`.
+Deploy each from Supabase → Edge Functions (paste `index.ts`) or `supabase functions deploy <name> --no-verify-jwt`.
+Turn **Verify JWT off** for both (the decision function checks for an admin itself).
+
+Secrets (Edge Functions → Secrets):
+- `BREVO_API_KEY` — Brevo → SMTP & API → API keys (free plan: 300 emails/day)
+- `MAIL_FROM` — a sender address verified in Brevo (e.g. lifechangertutorial@gmail.com)
+- `SITE_URL` — the live site, e.g. https://your-project.vercel.app (used for links in emails)
+- `ACADEMY_EMAIL` — optional; gets a copy of every new application
 
 ## 2. Run the app
 
