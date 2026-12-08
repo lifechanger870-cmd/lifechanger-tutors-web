@@ -32,7 +32,7 @@ export function TutorGate({ children }: { children: ReactNode }) {
         {!p ? (
           <div>
             <h1 className="font-display text-3xl font-extrabold text-navy">Teach with LifeChanger Tutors</h1>
-            <p className="mt-2 max-w-2xl text-ink-muted">Tell us about yourself and what you teach. The academy checks every application and your documents before you appear to students. You set your own hourly rates and hours.</p>
+            <p className="mt-2 max-w-2xl text-ink-muted">Tell us about yourself and what you teach, and upload your CV. The academy checks every application and your documents before you appear to students. You set your own hourly rates and hours.</p>
           </div>
         ) : p.status === 'suspended' ? (
           <Card className="flex gap-4 border-red-200 bg-red-50 p-6"><XCircle className="h-6 w-6 shrink-0 text-red-700" /><div><h1 className="font-display text-xl font-bold text-red-800">Your tutor account is suspended</h1><p className="mt-1 text-red-800">{p.review_note || 'Contact the academy on 08061285313 for details.'}</p></div></Card>
@@ -44,7 +44,7 @@ export function TutorGate({ children }: { children: ReactNode }) {
               <p className="mt-1 text-ink-muted">{p.status === 'rejected'
                 ? 'The academy asked for changes. Update your details below and save — your application goes back for review.'
                 : p.status === 'approved' ? 'You’re approved! Open your tutor dashboard to set your availability.'
-                : 'Thanks — the academy is reviewing your application. Make sure your certificates and ID are uploaded below. We’ll notify you when it’s approved.'}</p>
+                : 'Thanks — the academy is reviewing your application. Make sure your CV, certificates and ID are uploaded below — you can update them while you wait. We’ll notify you when it’s approved.'}</p>
               {p.status === 'approved' && <button type="button" onClick={() => window.location.reload()} className="mt-3 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white">Open my tutor dashboard</button>}
               {p.review_note && <p className="mt-3 rounded-xl bg-surface p-3 text-sm"><b>Note from the academy:</b> {p.review_note}</p>}
             </div>

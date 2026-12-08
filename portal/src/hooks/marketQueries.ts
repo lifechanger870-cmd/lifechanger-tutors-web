@@ -87,7 +87,7 @@ export const useMyTutorProfile = () => {
       const [profile, bank, docs, availability] = await Promise.all([
         unwrap<MyTutorProfile | null>(supabase.from('tutor_profiles').select('*').eq('user_id', user!.id).maybeSingle()),
         unwrap<{ bank_name: string; account_number: string; account_name: string; verified: boolean } | null>(supabase.from('tutor_bank_accounts').select('bank_name, account_number, account_name, verified').eq('user_id', user!.id).maybeSingle()),
-        unwrap<{ id: string; title: string; storage_path: string; created_at: string }[]>(supabase.from('tutor_documents').select('id, title, storage_path, created_at').eq('user_id', user!.id).order('created_at')),
+        unwrap<TutorDoc[]>(supabase.from('tutor_documents').select('id, title, storage_path, kind, created_at').eq('user_id', user!.id).order('created_at')),
         unwrap<(AvailabilityWindow & { id: string })[]>(supabase.from('tutor_availability').select('id, weekday, start_time, end_time, mode').eq('tutor_id', user!.id).order('weekday').order('start_time')),
       ])
       return { profile, bank, docs, availability }
@@ -98,11 +98,14 @@ export function useSaveApplication() {
   const done = useInvalidate(['tutor-me'], ['tutors'])
   return useMutation({ mutationFn: (v: { profile: Record<string, unknown>; bank: Record<string, unknown> | null }) => unwrap(supabase.rpc('save_tutor_application', { _p: v.profile, _bank: v.bank })), onSuccess: done })
 }
-export async function uploadTutorDocument(userId: string, file: File, title: string) {
+export type DocKind = 'cv' | 'certificate' | 'id' | 'other'
+export const DOC_KINDS: Record<DocKind, string> = { cv: 'CV', certificate: 'Certificate', id: 'ID', other: 'Other' }
+export interface TutorDoc { id: string; title: string; storage_path: string; kind: DocKind; created_at: string }
+export async function uploadTutorDocument(userId: string, file: File, title: string, kind: DocKind = 'other') {
   const path = `${userId}/${Date.now()}-${file.name.replace(/[^\w.-]+/g, '_').slice(-80)}`
   const up = await supabase.storage.from('tutor-documents').upload(path, file, { contentType: file.type || undefined })
   if (up.error) throw new Error(up.error.message)
-  await unwrap(supabase.rpc('add_tutor_document', { _title: title, _path: path }))
+  await unwrap(supabase.rpc('add_tutor_document', { _title: title, _path: path, _kind: kind }))
 }
 export async function uploadTutorPhoto(userId: string, file: File) {
   const path = `${userId}/tutor-${Date.now()}.${(file.name.split('.').pop() || 'jpg').toLowerCase()}`
@@ -152,7 +155,7 @@ export function useUpdateSession() {
 // ───────── admin ─────────
 export interface AdminTutorRow {
   user_id: string; full_name: string; email: string; phone: string; city: string; subjects: string[]; levels: string[]; teaching_method: TeachingMethod
-  status: TutorStatus; documents: number; bank_verified: boolean; rating_avg: number | null; rating_count: number; created_at: string
+  status: TutorStatus; documents: number; has_cv: boolean; bank_verified: boolean; rating_avg: number | null; rating_count: number; created_at: string
 }
 export const useAdminTutors = (status: TutorStatus | '', search: string) => useQuery({
   queryKey: ['admin', 'tutors', status, search], placeholderData: (prev) => prev,
@@ -164,7 +167,7 @@ export const useAdminTutor = (id: string | undefined) => useQuery({
     const [profile, bank, docs, availability, reviews] = await Promise.all([
       unwrap<MyTutorProfile>(supabase.from('tutor_profiles').select('*').eq('user_id', id!).single()),
       unwrap<{ bank_name: string; account_number: string; account_name: string; verified: boolean } | null>(supabase.from('tutor_bank_accounts').select('bank_name, account_number, account_name, verified').eq('user_id', id!).maybeSingle()),
-      unwrap<{ id: string; title: string; storage_path: string; created_at: string }[]>(supabase.from('tutor_documents').select('id, title, storage_path, created_at').eq('user_id', id!).order('created_at')),
+      unwrap<TutorDoc[]>(supabase.from('tutor_documents').select('id, title, storage_path, kind, created_at').eq('user_id', id!).order('created_at')),
       unwrap<AvailabilityWindow[]>(supabase.from('tutor_availability').select('weekday, start_time, end_time, mode').eq('tutor_id', id!).order('weekday').order('start_time')),
       unwrap<{ id: string; rating: number; comment: string | null; is_hidden: boolean; created_at: string }[]>(supabase.from('tutor_reviews').select('id, rating, comment, is_hidden, created_at').eq('tutor_id', id!).order('created_at', { ascending: false })),
     ])

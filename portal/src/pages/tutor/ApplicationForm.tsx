@@ -2,7 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Camera, FileText, Trash2, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/hooks/useAuth'
-import { LEVELS, SUBJECTS, documentUrl, uploadTutorDocument, uploadTutorPhoto, useDeleteDocument, useMyTutorProfile, useSaveApplication, type TeachingMethod } from '@/hooks/marketQueries'
+import { supabase } from '@/lib/supabase'
+import { DOC_KINDS, LEVELS, SUBJECTS, documentUrl, type DocKind, uploadTutorDocument, uploadTutorPhoto, useDeleteDocument, useMyTutorProfile, useSaveApplication, type TeachingMethod } from '@/hooks/marketQueries'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Field, Input, Select } from '@/components/ui/input'
@@ -40,7 +41,11 @@ export function ApplicationForm({ submitLabel, onSaved }: { submitLabel: string;
   const [f, setF] = useState(empty)
   const [bank, setBank] = useState({ bank_name: '', account_number: '', account_name: '' })
   const [photoBusy, setPhotoBusy] = useState(false)
-  const [doc, setDoc] = useState<{ file: File | null; title: string }>({ file: null, title: '' })
+  const [doc, setDoc] = useState<{ file: File | null; title: string; kind: DocKind }>({ file: null, title: '', kind: 'certificate' })
+  const [cv, setCv] = useState<File | null>(null)
+  const [cvKey, setCvKey] = useState(0)
+  const [cvBusy, setCvBusy] = useState(false)
+  const currentCv = me.data?.docs.find((d) => d.kind === 'cv')
   const [docBusy, setDocBusy] = useState(false)
 
   useEffect(() => {
@@ -56,14 +61,40 @@ export function ApplicationForm({ submitLabel, onSaved }: { submitLabel: string;
   const online = f.teaching_method !== 'physical'
   const physical = f.teaching_method !== 'online'
 
+  const checkCv = (file?: File | null) => {
+    if (!file) return null
+    if (!/\.(pdf|docx?)$/i.test(file.name)) { toast.error('Upload your CV as a PDF or Word document.'); return null }
+    if (file.size > 5 * 1024 * 1024) { toast.error('Your CV must be under 5 MB.'); return null }
+    return file
+  }
+  /** Upload a new CV and remove the previous file. */
+  const sendCv = async (file: File) => {
+    if (!user) return
+    const old = currentCv
+    await uploadTutorDocument(user.id, file, `CV — ${f.full_name || 'tutor'}`, 'cv')
+    if (old) await supabase.storage.from('tutor-documents').remove([old.storage_path])
+    setCv(null); setCvKey((k) => k + 1)
+    await me.refetch()
+  }
+
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (bank.account_number && !/^\d{10}$/.test(bank.account_number.replace(/\s/g, ''))) { toast.error('Account number must be 10 digits.'); return }
+    if (!currentCv && !cv) { toast.error('Upload your CV to submit your application.'); return }
     save.mutate({
       profile: { ...f, experience_years: Number(f.experience_years || 0),
         rate_online_kobo: online ? Math.round(Number(f.rate_online || 0) * 100) : null, rate_physical_kobo: physical ? Math.round(Number(f.rate_physical || 0) * 100) : null },
       bank: bank.account_number ? bank : null,
-    }, { onSuccess: () => { toast.success('Saved'); onSaved?.() }, onError: (err) => toast.error(errorMessage(err)) })
+    }, {
+      onSuccess: async () => {
+        if (cv) {
+          setCvBusy(true)
+          try { await sendCv(cv) } catch (err) { toast.error(`Saved, but your CV didn’t upload: ${errorMessage(err)}`); return } finally { setCvBusy(false) }
+        }
+        toast.success('Saved'); onSaved?.()
+      },
+      onError: (err) => toast.error(errorMessage(err)),
+    })
   }
 
   const onPhoto = async (file?: File) => {
@@ -77,7 +108,7 @@ export function ApplicationForm({ submitLabel, onSaved }: { submitLabel: string;
     if (!doc.file || !user) return
     if (doc.file.size > 10 * 1024 * 1024) { toast.error('Files must be under 10 MB.'); return }
     setDocBusy(true)
-    try { await uploadTutorDocument(user.id, doc.file, doc.title || doc.file.name); await me.refetch(); setDoc({ file: null, title: '' }); (e.target as HTMLFormElement).reset(); toast.success('Document uploaded') }
+    try { await uploadTutorDocument(user.id, doc.file, doc.title || doc.file.name, doc.kind); await me.refetch(); setDoc({ file: null, title: '', kind: 'certificate' }); (e.target as HTMLFormElement).reset(); toast.success('Document uploaded') }
     catch (err) { toast.error(errorMessage(err)) } finally { setDocBusy(false) }
   }
 
@@ -136,26 +167,46 @@ export function ApplicationForm({ submitLabel, onSaved }: { submitLabel: string;
           </CardBody>
         </Card>
 
-        <div className="flex justify-end"><Button type="submit" size="lg" loading={save.isPending}>{submitLabel}</Button></div>
+        <Card>
+          <CardHeader title="Your CV" />
+          <CardBody className="space-y-3">
+            {currentCv && (
+              <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-line px-4 py-3 text-sm">
+                <FileText className="h-5 w-5 text-brand" aria-hidden />
+                <span className="min-w-0 flex-1 truncate"><b>CV uploaded</b> <span className="text-ink-muted">· {new Date(currentCv.created_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })}</span></span>
+                <button type="button" className="font-semibold text-brand hover:underline" onClick={async () => { try { window.open(await documentUrl(currentCv.storage_path), '_blank', 'noopener') } catch (err) { toast.error(errorMessage(err)) } }}>View</button>
+              </div>
+            )}
+            <Field label={currentCv ? 'Replace your CV (optional)' : 'Upload your CV'} hint="PDF or Word document, up to 5 MB. You can replace it any time while your application is reviewed.">
+              <Input key={cvKey} type="file" required={!currentCv} accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                onChange={(e) => { const ok = checkCv(e.target.files?.[0]); setCv(ok); if (!ok) e.target.value = '' }} />
+            </Field>
+            {cv && currentCv && <p className="text-xs text-ink-muted">Your new CV replaces the old one when you click “{submitLabel}”.</p>}
+          </CardBody>
+        </Card>
+
+        <div className="flex justify-end"><Button type="submit" size="lg" loading={save.isPending || cvBusy}>{submitLabel}</Button></div>
       </form>
 
       <Card>
         <CardHeader title="Certificates and ID" />
         <CardBody className="space-y-4">
-          {!me.data?.profile ? <p className="text-sm text-ink-muted">Save your application first, then upload your certificates and a means of ID here.</p> : (
+          {!me.data?.profile ? <p className="text-sm text-ink-muted">Submit your application first, then upload your certificates and a means of ID here.</p> : (
             <>
-              {(me.data.docs ?? []).length > 0 && (
+              {me.data.docs.filter((d) => d.kind !== 'cv').length > 0 && (
                 <ul className="divide-y divide-line rounded-2xl border border-line">
-                  {me.data.docs.map((d) => (
+                  {me.data.docs.filter((d) => d.kind !== 'cv').map((d) => (
                     <li key={d.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
                       <FileText className="h-4 w-4 text-brand" aria-hidden />
                       <button type="button" className="min-w-0 flex-1 truncate text-left font-medium hover:text-brand" onClick={async () => { try { window.open(await documentUrl(d.storage_path), '_blank', 'noopener') } catch (err) { toast.error(errorMessage(err)) } }}>{d.title}</button>
+                      <span className="text-xs text-ink-muted">{DOC_KINDS[d.kind]}</span>
                       <Button size="sm" variant="ghost" className="text-red-700" aria-label={`Delete ${d.title}`} onClick={() => delDoc.mutate(d, { onError: (err) => toast.error(errorMessage(err)) })}><Trash2 className="h-4 w-4" /></Button>
                     </li>
                   ))}
                 </ul>
               )}
-              <form onSubmit={addDoc} className="grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
+              <form onSubmit={addDoc} className="grid gap-3 md:grid-cols-[140px_1fr_1fr_auto] md:items-end">
+                <Field label="Type"><Select value={doc.kind} onChange={(e) => setDoc({ ...doc, kind: e.target.value as DocKind })}><option value="certificate">Certificate</option><option value="id">ID (NIN, passport…)</option><option value="other">Other</option></Select></Field>
                 <Field label="File (PDF or photo)"><Input type="file" required accept=".pdf,image/*" onChange={(e) => setDoc({ ...doc, file: e.target.files?.[0] ?? null })} /></Field>
                 <Field label="What is it?"><Input value={doc.title} onChange={(e) => setDoc({ ...doc, title: e.target.value })} placeholder="e.g. Degree certificate, NIN slip" /></Field>
                 <Button type="submit" loading={docBusy}><Upload className="h-4 w-4" />Upload</Button>

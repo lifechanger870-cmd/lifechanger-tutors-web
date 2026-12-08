@@ -24,6 +24,7 @@ notifications and certificates — all protected by Row Level Security.
    - `supabase/migrations/20261207000004_super_admin.sql`
    - `supabase/migrations/20261208000005_instructors.sql`
    - `supabase/migrations/20261208000006_marketplace.sql`
+   - `supabase/migrations/20261208000007_tutor_cv.sql`
    - `supabase/seed.sql` — programmes, classes, subjects, the three plans, plus **demo** courses,
      lessons and a 10-question JAMB Maths practice test so you can try everything.
 4. Optional, development only: sign up a test student in the app, put its email into
@@ -76,7 +77,8 @@ RLS and the `is_course_instructor()` check in the database, not just the UI.
 
 1. **Apply:** a tutor registers with *Tutor* selected (`/register?as=tutor`, linked from the website's
    "Apply to teach"). They get no role yet and land on `/tutor`, which shows the application form:
-   photo, location, qualification, subjects, levels, online/physical rates, preferred hours, bank
+   photo, location, qualification, subjects, levels, online/physical rates, preferred hours, a CV
+   (required; PDF or Word, replaceable while waiting), bank
    account (private table) and certificate/ID uploads (private `tutor-documents` bucket).
 2. **Verify:** *Admin → Tutors* lists applications. Open one to read documents, verify the bank account,
    and Approve / Mark under review / Ask for changes / Suspend (tutor is notified). Approval grants the

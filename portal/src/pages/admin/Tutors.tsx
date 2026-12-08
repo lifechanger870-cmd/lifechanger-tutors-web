@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, FileText, Search, UserCheck } from 'lucide-react'
 import { toast } from 'sonner'
-import { TUTOR_STATUS, WEEKDAYS, clock, documentUrl, useAdminTutor, useAdminTutors, useHideReview, useSetTutorStatus, useVerifyBank, type TutorStatus } from '@/hooks/marketQueries'
+import { DOC_KINDS, TUTOR_STATUS, WEEKDAYS, clock, documentUrl, useAdminTutor, useAdminTutors, useHideReview, useSetTutorStatus, useVerifyBank, type TutorStatus } from '@/hooks/marketQueries'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -37,13 +37,14 @@ export function TutorsList() {
       ) : (
         <Card className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="bg-surface text-xs uppercase tracking-wide text-ink-muted"><tr><th className="px-5 py-3">Tutor</th><th className="px-3">Subjects</th><th className="px-3">Teaches</th><th className="px-3">Documents</th><th className="px-3">Status</th><th className="px-5">Applied</th></tr></thead>
+            <thead className="bg-surface text-xs uppercase tracking-wide text-ink-muted"><tr><th className="px-5 py-3">Tutor</th><th className="px-3">Subjects</th><th className="px-3">Teaches</th><th className="px-3">CV</th><th className="px-3">Documents</th><th className="px-3">Status</th><th className="px-5">Applied</th></tr></thead>
             <tbody className="divide-y divide-line">
               {rows.map((t) => (
                 <tr key={t.user_id} className="hover:bg-surface/60">
                   <td className="px-5 py-3"><Link to={`/admin/tutors/${t.user_id}`} className="font-semibold text-navy hover:text-brand">{t.full_name}</Link><div className="text-xs text-ink-muted">{t.email} · {t.city}</div></td>
                   <td className="max-w-[220px] truncate px-3">{t.subjects.join(', ')}</td>
                   <td className="px-3 capitalize">{t.teaching_method === 'both' ? 'Online & physical' : t.teaching_method}</td>
+                  <td className="px-3">{t.has_cv ? <Badge tone="green">Uploaded</Badge> : <Badge tone="amber">Missing</Badge>}</td>
                   <td className="px-3">{t.documents ? `${t.documents} file${t.documents > 1 ? 's' : ''}` : <span className="text-amber-700">None</span>}</td>
                   <td className="px-3"><Badge tone={TUTOR_STATUS[t.status].tone}>{TUTOR_STATUS[t.status].label}</Badge></td>
                   <td className="whitespace-nowrap px-5 text-ink-muted">{formatDate(t.created_at)}</td>
@@ -108,11 +109,13 @@ export function TutorDetail() {
           <p><b>Prefers:</b> {[p.working_days, p.working_hours].filter(Boolean).join(', ') || '—'}</p>
           {p.bio && <p className="whitespace-pre-line text-ink-muted">{p.bio}</p>}
         </CardBody></Card>
-        <Card><CardHeader title="Documents" /><CardBody>
-          {docs.length === 0 ? <p className="text-sm text-amber-700">No documents uploaded yet. Ask the tutor to upload certificates and ID before approving.</p> : (
+        <Card><CardHeader title="CV and documents" /><CardBody>
+          {!docs.some((d) => d.kind === 'cv') && docs.length > 0 && <p className="mb-2 text-sm text-amber-700">No CV uploaded yet.</p>}
+          {docs.length === 0 ? <p className="text-sm text-amber-700">No CV or documents uploaded yet. Ask the tutor to upload their CV, certificates and ID before approving.</p> : (
             <ul className="divide-y divide-line">{docs.map((d) => (
               <li key={d.id} className="flex items-center gap-3 py-2 text-sm"><FileText className="h-4 w-4 text-brand" aria-hidden />
                 <button type="button" className="flex-1 text-left font-medium hover:text-brand" onClick={async () => { try { window.open(await documentUrl(d.storage_path), '_blank', 'noopener') } catch (err) { toast.error(errorMessage(err)) } }}>{d.title}</button>
+                <Badge tone={d.kind === 'cv' ? 'blue' : 'grey'}>{DOC_KINDS[d.kind]}</Badge>
                 <span className="text-xs text-ink-muted">{formatDate(d.created_at)}</span></li>))}</ul>
           )}
         </CardBody></Card>
