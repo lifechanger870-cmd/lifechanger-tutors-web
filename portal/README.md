@@ -110,9 +110,13 @@ Earnings after commission, payout requests and transfers come with Phase 4 (Pays
 Deploy each from Supabase → Edge Functions (paste `index.ts`) or `supabase functions deploy <name> --no-verify-jwt`.
 Turn **Verify JWT off** for both (the decision function checks for an admin itself).
 
-Secrets (Edge Functions → Secrets):
-- `BREVO_API_KEY` — Brevo → SMTP & API → API keys (free plan: 300 emails/day)
-- `MAIL_FROM` — a sender address verified in Brevo (e.g. admin@lifechangertutors.com — verify the domain in Brevo)
+Secrets (Edge Functions → Secrets). Emails go out through the academy's own mailbox (Namecheap Private Email):
+- `MAIL_FROM` — admin@lifechangertutors.com
+- `SMTP_HOST` — mail.privateemail.com
+- `SMTP_PORT` — 465 (SSL; Supabase blocks 25 and 587)
+- `SMTP_PASSWORD` — the mailbox password (never in code or chat)
+- `SMTP_USER` — optional, defaults to MAIL_FROM
+- Alternatively `BREVO_API_KEY` instead of the SMTP secrets, to send through Brevo
 - `SITE_URL` — the live site, e.g. https://your-project.vercel.app (used for links in emails)
 - `ACADEMY_EMAIL` — optional; gets a copy of every new application
 

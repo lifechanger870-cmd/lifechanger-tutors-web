@@ -2,10 +2,12 @@
 // Called by the public tutor application form right after it is submitted.
 // Sends one email to the applicant and one to the academy, once per application.
 //
-// Secrets (Supabase → Edge Functions → Secrets): BREVO_API_KEY, MAIL_FROM, SITE_URL, ACADEMY_EMAIL (optional).
+// Secrets (Supabase → Edge Functions → Secrets): MAIL_FROM, SMTP_HOST, SMTP_PORT, SMTP_PASSWORD (or BREVO_API_KEY),
+// SITE_URL, ACADEMY_EMAIL (optional). For Namecheap Private Email: SMTP_HOST=mail.privateemail.com, SMTP_PORT=465.
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided automatically.
 // Deploy with "Verify JWT" turned OFF: anyone filling in the public form calls it.
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import nodemailer from 'npm:nodemailer@6.9.16'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -25,14 +27,33 @@ function layout(title: string, body: string) {
   </table></td></tr></table></body></html>`
 }
 
+// Sends through the academy's own mailbox (SMTP, port 465) when SMTP_HOST is set, otherwise through Brevo.
 async function sendEmail(to: { email: string; name?: string }, subject: string, html: string) {
-  const key = Deno.env.get('BREVO_API_KEY'), from = Deno.env.get('MAIL_FROM')
-  if (!key || !from) throw new Error('Email is not set up: add BREVO_API_KEY and MAIL_FROM secrets')
+  const from = Deno.env.get('MAIL_FROM')
+  if (!from) throw new Error('Email is not set up: add the MAIL_FROM secret')
+  const replyTo = Deno.env.get('ACADEMY_EMAIL') ?? from
+  const host = Deno.env.get('SMTP_HOST')
+  if (host) {
+    const pass = Deno.env.get('SMTP_PASSWORD')
+    if (!pass) throw new Error('Email is not set up: add the SMTP_PASSWORD secret')
+    const port = Number(Deno.env.get('SMTP_PORT') ?? 465)
+    const transport = nodemailer.createTransport({
+      host, port, secure: port === 465,
+      auth: { user: Deno.env.get('SMTP_USER') ?? from, pass },
+      connectionTimeout: 15_000, greetingTimeout: 15_000, socketTimeout: 20_000,
+    })
+    await transport.sendMail({
+      from: { name: 'LifeChanger Tutors', address: from }, to: to.name ? { name: to.name, address: to.email } : to.email,
+      replyTo, subject, html,
+    })
+    return
+  }
+  const key = Deno.env.get('BREVO_API_KEY')
+  if (!key) throw new Error('Email is not set up: add SMTP_HOST and SMTP_PASSWORD (or BREVO_API_KEY)')
   const res = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: { 'api-key': key, 'Content-Type': 'application/json', accept: 'application/json' },
-    body: JSON.stringify({ sender: { email: from, name: 'LifeChanger Tutors' }, to: [to], subject, htmlContent: html,
-      replyTo: { email: Deno.env.get('ACADEMY_EMAIL') ?? from, name: 'LifeChanger Tutors' } }),
+    body: JSON.stringify({ sender: { email: from, name: 'LifeChanger Tutors' }, to: [to], subject, htmlContent: html, replyTo: { email: replyTo, name: 'LifeChanger Tutors' } }),
   })
   if (!res.ok) throw new Error(`Email failed (${res.status}): ${await res.text()}`)
 }
