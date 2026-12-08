@@ -157,7 +157,7 @@ Deno.serve(async (req) => {
       <p style="line-height:1.6"><b>Next steps:</b> log in, set the days and times you’re available, and check your profile. Students can then find and book you.</p>
       ${site ? `<p><a href="${login}" style="display:inline-block;background:#60C000;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:bold">Log in to your tutor dashboard</a></p>` : ''}`))
     await admin.from('tutor_applications').update({ decision_email_at: new Date().toISOString() }).eq('id', id)
-  } catch (e) { emailed = false; emailError = (e as Error).message }
+  } catch (e) { emailed = false; emailError = (e as Error).message; console.error('tutor-application-decision: email failed', emailError) }
 
   // if the email couldn't be sent, the admin is shown the details to pass on by phone or WhatsApp
   return json({ ok: true, emailed, emailError, login_email: a.email, temporary_password: emailed ? undefined : password })

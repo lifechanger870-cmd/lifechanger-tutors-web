@@ -251,7 +251,18 @@ export async function uploadApplicationFile(appId: string, file: File, label: st
 export async function submitApplication(id: string, data: Record<string, unknown>) {
   await unwrap(supabase.rpc('submit_tutor_application', { _id: id, _a: data }))
   // the confirmation email is best-effort: the application is saved either way
-  await supabase.functions.invoke('tutor-application-received', { body: { application_id: id } }).catch(() => undefined)
+  await sendApplicationReceived(id).catch(() => undefined)
+}
+export async function sendApplicationReceived(id: string) {
+  const { data, error } = await supabase.functions.invoke('tutor-application-received', {
+    body: JSON.stringify({ application_id: id }), headers: { 'Content-Type': 'application/json' },
+  })
+  if (error) {
+    let msg = error.message
+    try { const ctx = (error as { context?: Response }).context; if (ctx) msg = (await ctx.json()).error ?? msg } catch { /* keep msg */ }
+    throw new Error(msg)
+  }
+  return data as { ok: boolean; skipped?: boolean }
 }
 
 export const useApplications = (status: TutorApplication['status'] | '') => useQuery({

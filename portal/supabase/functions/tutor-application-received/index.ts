@@ -61,18 +61,26 @@ async function sendEmail(to: { email: string; name?: string }, subject: string, 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
+  // read the body as text first so a bad request can be logged
+  const raw = await req.text()
   let id: string | undefined
-  try { id = (await req.json())?.application_id } catch { /* fall through */ }
-  if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return json({ error: 'application_id required' }, 400)
+  try { id = JSON.parse(raw || '{}')?.application_id } catch { /* not JSON */ }
+  id = id ?? new URL(req.url).searchParams.get('application_id') ?? undefined
+  if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id.trim())) {
+    console.error('tutor-application-received: no application_id', { contentType: req.headers.get('content-type'), body: raw.slice(0, 200) })
+    return json({ error: 'application_id required' }, 400)
+  }
+  id = id.trim()
+  console.log('tutor-application-received: sending for', id)
 
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
   // claim the email so it can only ever be sent once, and only for a fresh application
   const { data: a, error } = await db.from('tutor_applications')
     .update({ received_email_at: new Date().toISOString() })
-    .eq('id', id).is('received_email_at', null).gte('created_at', new Date(Date.now() - 60 * 60 * 1000).toISOString())
+    .eq('id', id).is('received_email_at', null).gte('created_at', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString())
     .select('id, email, full_name, subjects, phone, city').maybeSingle()
   if (error) return json({ error: error.message }, 500)
-  if (!a) return json({ ok: true, skipped: true })
+  if (!a) { console.log('tutor-application-received: already sent or not found', id); return json({ ok: true, skipped: true }) }
 
   const first = esc(a.full_name.split(' ')[0] || a.full_name)
   const site = (Deno.env.get('SITE_URL') ?? '').replace(/\/$/, '')
@@ -92,8 +100,10 @@ Deno.serve(async (req) => {
           ${esc((a.subjects as string[]).join(', '))}.</p>
           ${site ? `<p><a href="${site}/admin/tutors/applications/${a.id}" style="display:inline-block;background:#60C000;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:bold">Review the application</a></p>` : ''}`))
     }
+    console.log('tutor-application-received: emails sent to', a.email)
     return json({ ok: true })
   } catch (e) {
+    console.error('tutor-application-received: email failed', (e as Error).message)
     // release the claim so it can be retried
     await db.from('tutor_applications').update({ received_email_at: null }).eq('id', id)
     return json({ error: (e as Error).message }, 502)

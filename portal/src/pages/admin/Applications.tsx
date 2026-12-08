@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, FileText, Inbox, Mail } from 'lucide-react'
 import { toast } from 'sonner'
-import { APPLICATION_STATUS, DOC_KINDS, documentUrl, useApplication, useApplicationStatus, useApplications, useDecideApplication, type DecisionResult, type TutorApplication } from '@/hooks/marketQueries'
+import { APPLICATION_STATUS, DOC_KINDS, documentUrl, sendApplicationReceived, useApplication, useApplicationStatus, useApplications, useDecideApplication, type DecisionResult, type TutorApplication } from '@/hooks/marketQueries'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -75,6 +75,7 @@ export function ApplicationDetail() {
   const [note, setNote] = useState('')
   const [result, setResult] = useState<DecisionResult | null>(null)
   const [photo, setPhoto] = useState<string | null>(null)
+  const [resending, setResending] = useState(false)
   const a = q.data
   useEffect(() => { if (a?.photo_path) documentUrl(a.photo_path).then(setPhoto).catch(() => setPhoto(null)) }, [a?.photo_path])
 
@@ -105,7 +106,15 @@ export function ApplicationDetail() {
           <div className="flex flex-wrap items-center gap-2"><h1 className="font-display text-2xl font-extrabold">{a.full_name}</h1><Badge tone={s.tone}>{s.label}</Badge></div>
           <p className="text-ink-muted"><a href={`mailto:${a.email}`} className="hover:text-brand">{a.email}</a> · <a href={`tel:${a.phone}`} className="hover:text-brand">{a.phone}</a> · {[a.area, a.city, a.state].filter(Boolean).join(', ')}</p>
           <p className="text-sm">{a.qualification}, {a.institution} · {a.experience_years} years’ experience</p>
-          <p className="text-xs text-ink-muted">Applied {formatDateTime(a.created_at)}{a.received_email_at ? ' · confirmation emailed' : ' · confirmation email not sent'}{a.reviewed_at ? ` · decided ${formatDateTime(a.reviewed_at)}` : ''}</p>
+          <p className="text-xs text-ink-muted">Applied {formatDateTime(a.created_at)}{a.received_email_at ? ' · confirmation emailed' : ' · confirmation email not sent'}{a.reviewed_at ? ` · decided ${formatDateTime(a.reviewed_at)}` : ''}
+            {!a.received_email_at && (
+              <button type="button" disabled={resending} className="ml-2 font-semibold text-brand hover:underline disabled:opacity-50" onClick={async () => {
+                setResending(true)
+                try { const r = await sendApplicationReceived(a.id); toast.success(r.skipped ? 'Already sent' : 'Confirmation email sent'); q.refetch() }
+                catch (err) { toast.error(`Email not sent: ${errorMessage(err)}`) } finally { setResending(false) }
+              }}>{resending ? 'Sending…' : 'Send it now'}</button>
+            )}
+          </p>
           {a.admin_note && <p className="rounded-xl bg-surface p-2 text-sm"><b>Note:</b> {a.admin_note}</p>}
         </div>
         {open ? (
