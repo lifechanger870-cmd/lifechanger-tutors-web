@@ -15,7 +15,7 @@ import { EmptyState, ErrorState, PageHeader } from '@/components/States'
 import { cn, errorMessage, formatDateTime, formatTime, naira } from '@/lib/utils'
 import type { Booking } from '@/lib/types'
 
-const WA = (t: string) => `https://wa.me/2348061285313?text=${encodeURIComponent(t)}`
+const HELP = (code: string) => `mailto:admin@lifechangertutors.com?subject=${encodeURIComponent(`Help with booking ${code}`)}`
 
 function ReviewForm({ b, onDone }: { b: Booking; onDone: () => void }) {
   const review = useReviewBooking()
@@ -104,7 +104,7 @@ export default function Bookings() {
                     : <span className="text-xs text-ink-muted">Your tutor will add the meeting link</span>)}
                   {b.status === 'completed' && !reviewed.has(b.id) && <Button size="sm" onClick={() => setReviewing(b)}>Rate this lesson</Button>}
                   {canCancel && <button type="button" onClick={() => setCancelling(b)} className="text-sm font-semibold text-red-700 hover:underline">Cancel</button>}
-                  {tab === 'upcoming' && !canCancel && b.status !== 'pending_payment' && <a href={WA(`Hello LifeChanger Tutors, about booking ${code} (${b.subject} on ${formatDateTime(b.starts_at, b.timezone)}): I need help.`)} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-brand hover:underline">Need to change it?</a>}
+                  {tab === 'upcoming' && !canCancel && b.status !== 'pending_payment' && <a href={HELP(code)} className="text-sm font-semibold text-brand hover:underline">Need to change it?</a>}
                 </div>
               </Card>
             )

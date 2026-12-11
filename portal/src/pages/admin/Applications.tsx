@@ -165,7 +165,7 @@ export function ApplicationDetail() {
           <p className="flex gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900"><Mail className="h-5 w-5 shrink-0" aria-hidden />{result?.emailError ?? 'The email service didn’t respond.'}</p>
           {result?.temporary_password && (
             <div className="rounded-xl border border-line p-4 text-sm">
-              <p className="mb-2 font-semibold">Send these login details to the tutor yourself (WhatsApp or SMS):</p>
+              <p className="mb-2 font-semibold">Send these login details to the tutor yourself (phone call or SMS):</p>
               <p>Email: <b>{result.login_email}</b></p>
               <p>Temporary password: <b className="font-mono text-base">{result.temporary_password}</b></p>
               <p className="mt-2 text-xs text-ink-muted">This password is shown only once. They’ll be asked to change it when they log in.</p>

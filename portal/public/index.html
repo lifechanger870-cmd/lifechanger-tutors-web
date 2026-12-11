@@ -523,7 +523,7 @@ label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14p
 <div class="wrap" style="display:flex;flex-wrap:wrap;gap:40px;align-items:center;justify-content:space-between">
 <div style="flex:1 1 440px"><h2 class="h2" style="font-size:clamp(30px,3.4vw,40px)">Start learning with LifeChanger Tutors today.</h2><p style="font-size:17px;color:#EAF4FF;margin-top:12px">Create a free account to browse courses, book tutors and track your progress.</p>
 <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:24px"><a class="btn wht2" href="/register">Create your account</a><a class="btn gl" href="/apply-tutor" style="color:#fff;box-shadow:inset 0 0 0 1.5px #fff">Apply as a tutor</a></div></div>
-<div style="flex:1 1 300px;background:rgba(0,29,87,.35);border-radius:20px;padding:24px;display:grid;gap:8px;font-size:15px"><b style="font:700 18px 'Plus Jakarta Sans',Inter,sans-serif">Contact us</b><span>32, Rwangpam Street, Jos, Plateau State, Nigeria</span><span>Phone / WhatsApp: 08061285313, 08080652279</span><span>admin@lifechangertutors.com</span></div>
+<div style="flex:1 1 300px;background:rgba(0,29,87,.35);border-radius:20px;padding:24px;display:grid;gap:8px;font-size:15px"><b style="font:700 18px 'Plus Jakarta Sans',Inter,sans-serif">Contact us</b><span>32, Rwangpam Street, Jos, Plateau State, Nigeria</span><span>Phone: 08061285313, 08080652279</span><span>admin@lifechangertutors.com</span></div>
 </div>
 </section>
 </div>
@@ -596,20 +596,7 @@ dialog::backdrop{background:rgba(14,23,38,.5);backdrop-filter:blur(4px)}
 </section>
 </div>
 
-<dialog id="book" aria-labelledby="bkTitle">
-<form class="dlg" id="bkForm" method="dialog">
-<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><span class="eyebrow" style="margin:0">Book a session</span><h3 id="bkTitle" style="font-size:24px"></h3></div><button type="button" class="btn ol" id="bkX" aria-label="Close" style="min-height:44px;width:44px;padding:0">✕</button></div>
-<div class="row"><label class="f">Subject<select id="bkSub"></select></label><label class="f">Level or exam<select id="bkLvl"><option>Primary</option><option>JSS</option><option selected>SSS</option><option>WAEC</option><option>NECO</option><option>JAMB</option><option>University</option></select></label></div>
-<div class="seg" role="radiogroup" aria-label="Lesson type"><label><input type="radio" name="bm" value="Online" checked> Online</label><label><input type="radio" name="bm" value="Physical"> Physical</label></div>
-<div class="row"><label class="f">Date<input type="date" id="bkDate"></label><label class="f">Start time<input type="time" id="bkTime" value="16:00"></label></div>
-<label class="f">Duration<select id="bkDur"><option value="1">1 hour</option><option value="1.5">1.5 hours</option><option value="2" selected>2 hours</option><option value="3">3 hours</option></select></label>
-<label class="f" id="bkLocWrap" hidden>Lesson address or meeting point<input id="bkLoc" placeholder="Area in Jos and landmark"></label>
-<label class="f">What do you need help with?<textarea id="bkNote" placeholder="Topics, upcoming test, learning goals"></textarea></label>
-<div class="sum"><div><span style="color:var(--mute)">Hourly rate</span><b id="bkRate"></b></div><div><span style="color:var(--mute)">Duration</span><b id="bkHrs"></b></div><div class="tot"><span>Session total</span><span id="bkTot"></span></div></div>
-<a class="btn go" id="bkSend" href="#" target="_blank" rel="noopener">Send booking request on WhatsApp</a>
-<p style="font-size:13px;color:var(--mute)">We confirm the tutor's availability and send your Paystack payment link. Your session is confirmed once payment is received.</p>
-</form>
-</dialog>
+
 
 <!-- ============ ABOUT ============ -->
 <style>.split{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(32px,6vw,96px);align-items:start}@media(max-width:900px){.split{grid-template-columns:1fr}}</style>
@@ -625,7 +612,7 @@ dialog::backdrop{background:rgba(14,23,38,.5);backdrop-filter:blur(4px)}
 <div class="card" style="padding:32px;display:grid;gap:18px;position:sticky;top:110px">
 <h3 style="font-size:22px">LifeChanger Online Academy</h3>
 <div><div style="font-size:13px;color:var(--mute)">Address</div><div>32, Rwangpam Street, Jos, Plateau State, Nigeria</div></div>
-<div><div style="font-size:13px;color:var(--mute)">Phone / WhatsApp</div><div>08061285313 · 08080652279</div></div>
+<div><div style="font-size:13px;color:var(--mute)">Phone</div><div>08061285313 · 08080652279</div></div>
 <div><div style="font-size:13px;color:var(--mute)">Email</div><div>admin@lifechangertutors.com</div></div>
 <div><div style="font-size:13px;color:var(--mute)">Website</div><div>LifeChangerTutors.com</div></div>
 <a class="btn dk" href="/register">Join LifeChanger Tutors</a>
@@ -643,15 +630,17 @@ dialog::backdrop{background:rgba(14,23,38,.5);backdrop-filter:blur(4px)}
 <section class="ph"><div class="in"><span class="eyebrow">Contact</span><h1>We'd love to hear from you.</h1><p>Questions about courses, exam packages, tutors or payments? Send a message and we'll get back to you.</p></div></section>
 <section class="band" style="padding-top:0"><div class="in split">
 <form class="card" id="ctForm" style="padding:32px;display:grid;gap:16px">
-<div class="row"><label class="f">Your name<input id="ctN" required autocomplete="name"></label><label class="f">Phone<input id="ctP" type="tel" autocomplete="tel"></label></div>
+<input id="ctW" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+<div class="row"><label class="f">Your name<input id="ctN" required autocomplete="name"></label><label class="f">Email<input id="ctE" type="email" required autocomplete="email"></label></div>
+<label class="f">Phone (optional)<input id="ctP" type="tel" autocomplete="tel"></label>
 <label class="f">I'm asking about<select id="ctT"><option>Online courses</option><option>Exam preparation</option><option>Booking a tutor</option><option>Becoming a tutor</option><option>Payments</option><option>Something else</option></select></label>
 <label class="f">Message<textarea id="ctM" required></textarea></label>
-<button class="btn go" type="submit">Send on WhatsApp</button>
-<p style="font-size:13px;color:var(--mute)">Opens WhatsApp with your message ready to send to 08061285313.</p>
+<button class="btn go" type="submit" id="ctBtn">Send message</button>
+<p id="ctStatus" role="status" aria-live="polite" style="font-size:14px;color:var(--mute)">We’ll reply by email, usually within one working day.</p>
 </form>
 <div style="display:grid;gap:14px">
 <div class="card" style="padding:24px"><div style="font-size:13px;color:var(--mute)">Visit</div><b style="font-weight:600">32, Rwangpam Street, Jos, Plateau State</b></div>
-<div class="card" style="padding:24px"><div style="font-size:13px;color:var(--mute)">Call or WhatsApp</div><b style="font-weight:600">08061285313 · 08080652279</b></div>
+<div class="card" style="padding:24px"><div style="font-size:13px;color:var(--mute)">Call us</div><b style="font-weight:600">08061285313 · 08080652279</b></div>
 <div class="card" style="padding:24px"><div style="font-size:13px;color:var(--mute)">Email</div><b style="font-weight:600">admin@lifechangertutors.com</b></div>
 </div>
 </div></section>
@@ -683,12 +672,12 @@ dialog::backdrop{background:rgba(14,23,38,.5);backdrop-filter:blur(4px)}
 <div class="row"><label class="f">Email<input id="rE" type="email" required autocomplete="email"></label><label class="f">Phone<input id="rP" type="tel" required autocomplete="tel"></label></div>
 <label class="f" id="rLvlW">Class or level<select id="rL"><option>Primary 1–6</option><option>JSS 1–3</option><option selected>SS1–SS3</option><option>University</option><option>Exam candidate</option></select></label>
 <button class="btn dk" type="submit" id="rBtn">Register</button>
-<p style="font-size:13px;color:var(--mute)">Sends your registration to the academy on WhatsApp. We'll set up your account and send your login details.</p>
+<p style="font-size:13px;color:var(--mute)">Continues to the sign-up page to create your account.</p>
 </form>
 <div id="logBox" style="display:none;gap:16px">
 <h1 style="font-size:34px;letter-spacing:-.03em">Welcome back</h1>
-<p style="color:var(--mute)">Student, parent and tutor portals open once the academy has set up your account. Already registered? Request your login link and we'll send it on WhatsApp.</p>
-<a class="btn dk" href="https://wa.me/2348061285313?text=Hello%20LifeChanger%20Tutors%2C%20please%20send%20me%20my%20portal%20login." target="_blank" rel="noopener">Request my login on WhatsApp</a>
+<p style="color:var(--mute)">Log in to your student, parent, tutor or admin dashboard. Forgot your password? Use “Forgot password?” on the login page.</p>
+<a class="btn dk" href="/login">Log in</a>
 </div>
 </div></div>
 </section>
@@ -718,7 +707,7 @@ dialog::backdrop{background:rgba(14,23,38,.5);backdrop-filter:blur(4px)}
 /* Real photos: put the files beside this page and write their names here. Empty = the designed fallback is shown. */
 const PHOTOS={hero:'photos/hero.jpg',primary:'photos/primary.jpg',jss:'photos/jss.jpg',sss:'photos/sss.jpg',uni:'photos/uni.jpg',exam:'photos/exam.jpg',courses:'',tutoring:'',about:'',join:''};
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const WA='2348061285313',wa=t=>'https://wa.me/'+WA+'?text='+encodeURIComponent(t),naira=n=>'₦'+Math.round(n).toLocaleString('en-NG');
+const API='https://auasunpvtmavkmdzrftm.supabase.co/functions/v1/tutor-application-received',api=b=>fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Something went wrong. Please try again.');return j}),naira=n=>'₦'+Math.round(n).toLocaleString('en-NG');
 const addPhoto=(el,key,alt)=>{if(PHOTOS[key]&&el){el.classList.add('hasph');const i=new Image();i.src=PHOTOS[key];i.alt=alt;i.className=el.id==='joinAside'?'full':'photo';el.prepend(i)}};
 addPhoto($('#heroImg'),'hero','Student learning on a laptop with LifeChanger Tutors');addPhoto($('#visAbout'),'about','LifeChanger Online Academy');addPhoto($('#joinAside'),'join','Students learning');
 
@@ -751,7 +740,7 @@ const C=[
 ].map(([t,l,p,ty,d,e,sym],k)=>({t,l,p,ty,d,e,sym,k}));
 const TINT={primary:['#EEF6E4','#2F6B00'],jss:['#E6F0FA','#0765B5'],sss:['#ECEBE6','#0E1726'],uni:['#E9EEF6','#0E1726'],exam:['#EEF6E4','#2F6B00']};
 const TOP={'Mathematics':['Numbers','Fractions','Algebra','Geometry'],'English Language':['Grammar','Comprehension','Writing'],'Verbal & Quantitative Reasoning':['Analogies','Number patterns','Puzzles'],'Basic Science':['Living things','Energy','Matter'],'Digital Technology':['Computers','Internet safety','Coding'],'Physics':['Mechanics','Waves','Electricity'],'Chemistry':['Atoms','Stoichiometry','Organic'],'Further Mathematics':['Matrices','Vectors','Calculus'],'Financial Accounting':['Ledgers','Final accounts','Partnership'],'Literature in English':['Prose','Drama','Poetry'],'Science Stream Package':['Maths','Physics','Chemistry','Biology'],'Calculus':['Limits','Differentiation','Integration'],'Statistics':['Probability','Distributions','Testing'],'Differential Equations':['ODEs','Laplace','Series'],'JAMB UTME Preparation':['Use of English','CBT mocks'],'WAEC / NECO Revision':['Past questions','Practice papers'],'IJMB Foundation':['A-level','Direct entry']};
-function courseCard(c){return `<article class="sjc"><a class="im" href="#courses" data-q="${esc(c.t)}">${PHOTOS['c:'+c.t]?`<img src="${esc(PHOTOS['c:'+c.t])}" alt="${esc(c.t)}">`:subjectArt(c.t)}<span class="lv">${esc(c.l)}</span></a><h3>${esc(c.t)}</h3><div class="tg2">${(TOP[c.t]||[]).map(t=>`<span>${esc(t)}</span>`).join('')}</div><div class="ft2"><span style="font-size:13px;font-weight:600;color:var(--gt)">${{Subject:'Single subject',Package:'Package',Exam:'Exam prep'}[c.ty]}${c.e?' · '+c.e:''}</span><a class="btn dk" target="_blank" rel="noopener" href="${wa('Hello LifeChanger Tutors, I want to enrol in '+c.t+' ('+c.l+').')}">Enroll</a></div></article>`}
+function courseCard(c){return `<article class="sjc"><a class="im" href="#courses" data-q="${esc(c.t)}">${PHOTOS['c:'+c.t]?`<img src="${esc(PHOTOS['c:'+c.t])}" alt="${esc(c.t)}">`:subjectArt(c.t)}<span class="lv">${esc(c.l)}</span></a><h3>${esc(c.t)}</h3><div class="tg2">${(TOP[c.t]||[]).map(t=>`<span>${esc(t)}</span>`).join('')}</div><div class="ft2"><span style="font-size:13px;font-weight:600;color:var(--gt)">${{Subject:'Single subject',Package:'Package',Exam:'Exam prep'}[c.ty]}${c.e?' · '+c.e:''}</span><a class="btn dk" href="/student/browse">Enroll</a></div></article>`}
 const SUBJ=[['Mathematics','Algebra · Calculus · Geometry','Mathematics'],['English Language','Writing · Grammar · Literature','English Language'],['Sciences','Physics · Chemistry · Biology','SS1–SS3'],['Business & Commerce','Accounting · Commerce · Marketing','Financial Accounting'],['Arts & Humanities','Literature · Government · CRS','Literature'],['Digital Technology','Computers · Internet safety · Coding','Digital Technology'],['University Mathematics','Calculus · Statistics · Differential Equations','200 Level'],['Exam Preparation','WAEC · NECO · JAMB · BECE','Exam']];
 $('#homeCourses').innerHTML=SUBJ.map(([t,tags,q])=>`<a class="sjc" href="#courses" data-q="${esc(q)}"><span class="im">${PHOTOS['s:'+t]?`<img src="${esc(PHOTOS['s:'+t])}" alt="${esc(t)}">`:subjectArt(t)}</span><h3>${esc(t)}</h3><div class="tg2">${tags.split(' · ').map(x=>`<span>${esc(x)}</span>`).join('')}</div></a>`).join('');
 {const r=$('#homeCourses'),n=SUBJ.length;let idx=0,hold=false;const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -779,7 +768,7 @@ $('#cChips').addEventListener('click',e=>{const b=e.target.closest('button');if(
 ['cq','cs','ce','ct'].forEach(id=>$('#'+id).addEventListener('input',renderCourses));$('#cForm').addEventListener('submit',e=>e.preventDefault());
 
 const plans=[{n:'Monthly',p:5000,per:'per month',f:['Full access for 1 month','Video lessons and PDF notes','Quizzes and CBT practice']},{n:'Termly',p:10000,per:'for 3 months',best:1,f:['Full access for a whole term','Everything in Monthly','Save ₦5,000 compared with monthly']},{n:'Annual',p:35000,per:'per year',f:['12 months of access','Everything in Termly','Best for the full school year']}];
-$('#planGrid').innerHTML=plans.map(p=>`<div class="plan${p.best?' best':''}">${p.best?'<span class="tag">Most popular</span>':''}<h3>${p.n}</h3><div class="pr">${naira(p.p)}</div><span class="per">${p.per}</span><ul>${p.f.map(x=>`<li>${x}</li>`).join('')}</ul><a class="btn ${p.best?'go':'dk'}" style="margin-top:auto" target="_blank" rel="noopener" href="${wa('Hello LifeChanger Tutors, I want the '+p.n+' plan ('+naira(p.p)+').')}">Choose ${p.n}</a></div>`).join('');
+$('#planGrid').innerHTML=plans.map(p=>`<div class="plan${p.best?' best':''}">${p.best?'<span class="tag">Most popular</span>':''}<h3>${p.n}</h3><div class="pr">${naira(p.p)}</div><span class="per">${p.per}</span><ul>${p.f.map(x=>`<li>${x}</li>`).join('')}</ul><a class="btn ${p.best?'go':'dk'}" style="margin-top:auto" href="/student/subscriptions">Choose ${p.n}</a></div>`).join('');
 
 const faqs=[['What is the difference between online courses and private tutoring?','Online courses are recorded lessons, notes and quizzes you study at your own pace. Private tutoring is a live one-to-one lesson with a tutor, online or in person, booked and paid by the hour.'],['How much does it cost?','Plans are ₦5,000 monthly, ₦10,000 per term (3 months) or ₦35,000 per year. Exam preparation packages and tutor hourly rates are priced separately.'],['How do tutor payments work?','You pay LifeChanger Tutors through Paystack. The tutor is paid by the academy after the session is completed, which protects both families and tutors.'],['Can a tutor come to my home?','Yes. Many tutors offer physical lessons in parts of Jos. Choose "Physical" when booking and add the address or meeting point.'],["Can parents follow their children's progress?",'Yes. A parent or guardian account can be linked to one or more children to follow lessons, CBT results, tutor sessions and payments.'],['Are your certificates official exam certificates?','No. Our certificates confirm course completion with LifeChanger Online Academy. Official results come only from WAEC, NECO, JAMB and other examination bodies.']];
 $('#faqList').innerHTML=faqs.map(([q,a],i)=>`<details${i?'':' open'}><summary>${q}</summary><p>${a}</p></details>`).join('');
@@ -798,43 +787,38 @@ function loop(now){const el=$('#dprog');if(playing){const f=Math.min(1,(now-t0)/
 setInterval(()=>{if(cbtS>0)cbtS--;$('#cbtT').textContent=String(Math.floor(cbtS/60)).padStart(2,'0')+':'+String(cbtS%60).padStart(2,'0')},1000);
 show(0);setPlay(playing);requestAnimationFrame(loop);
 const ex=[['WAEC','SS3 candidates','West African Senior School Certificate Examination — theory and objective practice in every core subject.'],['NECO','SS3 candidates','Senior School Certificate Examination revision with past questions and timed papers.'],['JAMB / UTME','University entry','Use of English plus three subjects in the exact CBT format, with full timed mocks.'],['BECE','JSS 3 candidates','Basic Education Certificate preparation across core junior secondary subjects.'],['Common Entrance','Primary 5–6','Mathematics, English, Verbal and Quantitative Reasoning for secondary school entry.'],['IJMB','Direct entry','Foundation-level coursework support for 200-level direct entry.']];
-$('#examGrid').innerHTML=ex.map(([n,w,d])=>`<div class="card"><b>${n}</b><span style="font-weight:600;color:var(--gt);font-size:14px">${w}</span><p>${d}</p><a class="btn dk" target="_blank" rel="noopener" href="${wa('Hello LifeChanger Tutors, please send me details of the '+n+' preparation package.')}">Ask about the package</a></div>`).join('');
+$('#examGrid').innerHTML=ex.map(([n,w,d])=>`<div class="card"><b>${n}</b><span style="font-weight:600;color:var(--gt);font-size:14px">${w}</span><p>${d}</p><a class="btn dk" href="#contact" data-topic="Exam preparation" data-msg="Please send me details of the ${n} preparation package.">Ask about the package</a></div>`).join('');
 
-const T=[
-{n:'Mrs. Amarachi Okeke',s:['Mathematics','Further Mathematics'],l:['SSS','JSS'],e:['WAEC','JAMB'],y:6,r:5000,on:1,ph:1,a:'Jos North',q:'B.Sc. Mathematics',c:'#0875D1',photo:''},
-{n:'Mr. Nanpon Dakwak',s:['Physics','Chemistry'],l:['SSS'],e:['NECO','WAEC'],y:4,r:4500,on:1,ph:0,a:'',q:'B.Sc. Physics',c:'#0E1726',photo:''},
-{n:'Miss Zainab Musa',s:['English Language','Literature in English'],l:['JSS','SSS'],e:['WAEC'],y:8,r:6000,on:1,ph:1,a:'Jos South',q:'B.A. English',c:'#2F6B00',photo:''},
-{n:'Mr. Tobiloba Adeyemi',s:['Statistics','Calculus','Differential Equations'],l:['University'],e:[],y:5,r:7000,on:1,ph:0,a:'',q:'M.Sc. Statistics',c:'#0765B5',photo:''},
-{n:'Mrs. Kachollom Bot',s:['Mathematics','Verbal Reasoning','Quantitative Reasoning'],l:['Primary'],e:['Common Entrance'],y:10,r:3500,on:0,ph:1,a:'Bukuru',q:'NCE Primary Education',c:'#5B6474',photo:''},
-{n:'Mr. Emeka Uzor',s:['Financial Accounting','Commerce'],l:['SSS'],e:['WAEC','NECO'],y:7,r:5000,on:1,ph:1,a:'Rayfield',q:'B.Sc. Accounting',c:'#0E1726',photo:''}];
-const ini=n=>n.replace(/^(Mrs?|Miss|Mr)\.?\s+/,'').split(' ').map(w=>w[0]).join('').slice(0,2);
-function tutorCard(t,i){return `<article class="card tc"><div class="hd"><div class="av">${t.photo?`<img src="${esc(t.photo)}" alt="${esc(t.n)}">`:`<span class="mono" style="width:100%;height:100%;background:${t.c};font-size:22px">${ini(t.n)}</span>`}</div><div><h3>${esc(t.n)}</h3><span class="ex">${esc(t.q)} · ${t.y} yrs</span></div></div><p class="sj">${t.s.map(esc).join(' · ')}</p><div class="tg">${t.l.concat(t.e).map(x=>`<span>${esc(x)}</span>`).join('')}${t.on?'<span>Online</span>':''}${t.ph?`<span>In person · ${esc(t.a)}</span>`:''}</div><div class="ft"><span class="rate">${naira(t.r)} <small>/ hour</small></span><button type="button" class="btn dk" data-book="${i}">Book a session</button></div></article>`}
-$('#homeTutors').innerHTML=T.slice(0,3).map((t,i)=>tutorCard(t,i)).join('');
+let T=[];
+const ini=n=>String(n||'').replace(/^(Mrs?|Miss|Mr|Dr)\.?\s+/,'').split(' ').map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
+const COLORS=['#0875D1','#001D57','#2F6B00','#0765B5','#5B6474'];
+const minRate=t=>Math.min(...[t.rate_online_kobo,t.rate_physical_kobo].filter(Boolean))/100;
+function tutorCard(t,i){const r=minRate(t),on=t.teaching_method!=='physical',ph=t.teaching_method!=='online',place=[t.area,t.city].filter(Boolean).join(', ');
+ return `<article class="card tc"><div class="hd"><div class="av">${t.photo_url?`<img src="${esc(t.photo_url)}" alt="${esc(t.full_name)}">`:`<span class="mono" style="width:100%;height:100%;background:${COLORS[i%COLORS.length]};font-size:22px">${esc(ini(t.full_name))}</span>`}</div><div><h3>${esc(t.full_name)}</h3><span class="ex">${esc(t.qualification)} · ${t.experience_years} yrs${t.rating_count?` · ★ ${Number(t.rating_avg).toFixed(1)}`:''}</span></div></div><p class="sj">${t.subjects.map(esc).join(' · ')}</p><div class="tg">${t.levels.map(x=>`<span>${esc(x)}</span>`).join('')}${on?'<span>Online</span>':''}${ph?`<span>In person${place?' · '+esc(place):''}</span>`:''}</div><div class="ft"><span class="rate">${isFinite(r)?naira(r):''} <small>/ hour</small></span><a class="btn dk" href="/tutors/${encodeURIComponent(t.user_id)}">View & book</a></div></article>`}
+function tutorEmpty(msg){return `<div class="empty"><h3>${msg}</h3><p>New tutors are being verified. <a href="/tutors">See all tutors</a> or <a href="#contact">ask us</a> to find one for you.</p></div>`}
 function renderTutors(){
- const q=$('#tq').value.toLowerCase(),l=$('#tl').value,m=$('#tm').value,r=+$('#tr').value,s=$('#ts').value;
- let L=T.map((t,i)=>({t,i})).filter(({t})=>(!q||t.s.join(' ').toLowerCase().includes(q))&&(!l||t.l.includes(l))&&(!m||(m==='online'?t.on:t.ph))&&(!r||t.r<=r));
- if(s==='low')L.sort((a,b)=>a.t.r-b.t.r);if(s==='high')L.sort((a,b)=>b.t.r-a.t.r);if(s==='exp')L.sort((a,b)=>b.t.y-a.t.y);
+ const q=$('#tq').value.toLowerCase(),l=$('#tl').value.toLowerCase(),m=$('#tm').value,r=+$('#tr').value,s=$('#ts').value;
+ let L=T.map((t,i)=>({t,i})).filter(({t})=>(!q||t.subjects.join(' ').toLowerCase().includes(q)||t.full_name.toLowerCase().includes(q))&&(!l||t.levels.some(x=>x.toLowerCase().includes(l)))&&(!m||t.teaching_method==='both'||t.teaching_method===m)&&(!r||minRate(t)<=r));
+ if(s==='low')L.sort((a,b)=>minRate(a.t)-minRate(b.t));if(s==='high')L.sort((a,b)=>minRate(b.t)-minRate(a.t));if(s==='exp')L.sort((a,b)=>b.t.experience_years-a.t.experience_years);
  $('#tCount').textContent=L.length+(L.length===1?' tutor':' tutors')+' available';
- $('#tGrid').innerHTML=L.length?L.map(({t,i})=>tutorCard(t,i)).join(''):'<div class="empty"><h3>No tutors match yet</h3><p>Try another subject or lesson type, or <a href="#contact">ask us</a> to find one for you.</p></div>';
+ $('#tGrid').innerHTML=L.length?L.map(({t,i})=>tutorCard(t,i)).join(''):tutorEmpty('No tutors match yet');
 }
+$('#homeTutors').innerHTML='<p style="color:var(--mute)">Loading tutors…</p>';
+api({action:'public_tutors'}).then(j=>{T=j.tutors||[];$('#homeTutors').innerHTML=T.length?T.slice(0,3).map((t,i)=>tutorCard(t,i)).join(''):tutorEmpty('Our first tutors are being verified');renderTutors()})
+ .catch(()=>{$('#homeTutors').innerHTML=tutorEmpty('Tutors couldn’t load right now');renderTutors()});
 ['tq','tl','tm','tr','ts'].forEach(id=>$('#'+id).addEventListener('input',renderTutors));$('#tForm').addEventListener('submit',e=>e.preventDefault());
 
-const dlg=$('#book');let bt=null;
-function upd(){if(!bt)return;const h=+$('#bkDur').value,mode=document.querySelector('[name=bm]:checked').value;$('#bkLocWrap').hidden=mode!=='Physical';
- $('#bkRate').textContent=naira(bt.r);$('#bkHrs').textContent=h+(h===1?' hour':' hours');$('#bkTot').textContent=naira(bt.r*h);
- $('#bkSend').href=wa(`Hello LifeChanger Tutors, I'd like to book a session.\nTutor: ${bt.n}\nSubject: ${$('#bkSub').value} (${$('#bkLvl').value})\nType: ${mode}${mode==='Physical'?' — '+$('#bkLoc').value:''}\nDate: ${$('#bkDate').value||'to be agreed'} at ${$('#bkTime').value}\nDuration: ${h} hr\nTotal: ${naira(bt.r*h)}\nNotes: ${$('#bkNote').value}`)}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-book]');if(!b)return;bt=T[+b.dataset.book];$('#bkTitle').textContent=bt.n;$('#bkSub').innerHTML=bt.s.map(x=>`<option>${esc(x)}</option>`).join('');
- const d=new Date();d.setDate(d.getDate()+2);$('#bkDate').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
- document.querySelector('[name=bm][value=Physical]').disabled=!bt.ph;document.querySelector('[name=bm][value=Online]').disabled=!bt.on;document.querySelector(`[name=bm][value=${bt.on?'Online':'Physical'}]`).checked=true;upd();dlg.showModal()});
-$('#bkForm').addEventListener('input',upd);$('#bkForm').addEventListener('change',upd);$('#bkX').addEventListener('click',()=>dlg.close());dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
-
-const openWA=u=>{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()};
-$('#ctForm').addEventListener('submit',e=>{e.preventDefault();openWA(wa(`Hello LifeChanger Tutors,\nName: ${$('#ctN').value}\nPhone: ${$('#ctP').value}\nTopic: ${$('#ctT').value}\n\n${$('#ctM').value}`))});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-topic]');if(!a)return;setTimeout(()=>{const t=$('#ctT'),m=$('#ctM');if(t)t.value=a.dataset.topic;if(m&&!m.value)m.value=a.dataset.msg||''},50)});
+$('#ctForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('#ctBtn'),st=$('#ctStatus');b.disabled=true;b.textContent='Sending…';st.textContent='';st.style.color='';
+ try{await api({action:'contact',name:$('#ctN').value,email:$('#ctE').value,phone:$('#ctP').value,topic:$('#ctT').value,message:$('#ctM').value,website:$('#ctW').value});
+  $('#ctForm').reset();st.style.color='var(--gt)';st.textContent='Thank you! Your message has been sent. We’ve emailed you a confirmation and will get back to you very soon.'}
+ catch(err){st.style.color='#B42318';st.textContent=err.message}
+ finally{b.disabled=false;b.textContent='Send message'}});
 
 let role='Student';const RL=[['Student','Learn & book'],['Parent','Follow a child'],['Tutor','Apply to teach']];
 function renderRoles(){$('#roles').innerHTML=RL.map(([r,s])=>`<button type="button" data-r="${r}" aria-pressed="${r===role}"><b>${r}</b>${s}</button>`).join('');$('#rLvlW').hidden=role!=='Student';$('#rBtn').textContent=role==='Tutor'?'Start tutor application':'Register as '+role.toLowerCase()}
 $('#roles').addEventListener('click',e=>{const b=e.target.closest('button');if(b){role=b.dataset.r;renderRoles()}});renderRoles();
-$('#regForm').addEventListener('submit',e=>{e.preventDefault();openWA(wa(`Hello LifeChanger Tutors, I want to register.\nRole: ${role}\nName: ${$('#rN').value}\nEmail: ${$('#rE').value}\nPhone: ${$('#rP').value}${role==='Student'?'\nLevel: '+$('#rL').value:''}`))});
+$('#regForm').addEventListener('submit',e=>{e.preventDefault();location.href=role==='Tutor'?'/apply-tutor':'/register'});
 function tab(reg){$('#tabReg').setAttribute('aria-selected',reg);$('#tabLog').setAttribute('aria-selected',!reg);$('#regForm').style.display=reg?'grid':'none';$('#logBox').style.display=reg?'none':'grid'}
 $('#tabReg').addEventListener('click',()=>tab(true));$('#tabLog').addEventListener('click',()=>tab(false));
 document.querySelectorAll('[data-tab=login]').forEach(a=>a.addEventListener('click',()=>setTimeout(()=>tab(false),0)));

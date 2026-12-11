@@ -42,7 +42,7 @@ export default function PaymentResult() {
         {pending && <button type="button" onClick={() => q.refetch()} className={buttonClass('primary')}>Check again</button>}
         <Link to={next.to === '/student/bookings' ? '/student/bookings' : '/student/subscriptions'} className={buttonClass(pending ? 'outline' : 'primary')}>Try again</Link>
       </div>
-      <p className="mt-4 text-xs text-ink-muted">Reference {reference} · Need help? WhatsApp 08061285313</p>
+      <p className="mt-4 text-xs text-ink-muted">Reference {reference} · Need help? admin@lifechangertutors.com · 08061285313</p>
     </Card>
   )
 }

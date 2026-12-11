@@ -6,6 +6,9 @@
 //    (or reuses an existing account), builds the tutor profile and emails the login details (temporary password,
 //    changed at first login). Reject emails the reason.
 //
+// 4. {"action":"public_tutors"} → approved tutors for the public website (public fields only).
+// 5. {"action":"contact", name, email, phone, topic, message} → website contact form: saved, academy emailed,
+//    visitor gets an acknowledgement.
 // 3. {"action":"outbox"}  → sends queued booking/payment emails (email_outbox). Called by the database (pg_net)
 //    and nudged by the portal; it only ever sends emails the database has queued.
 //
@@ -34,10 +37,10 @@ function layout(title: string, body: string) {
 }
 
 // Sends through the academy's own mailbox (SMTP, port 465) when SMTP_HOST is set, otherwise through Brevo.
-async function sendEmail(to: { email: string; name?: string }, subject: string, html: string) {
+async function sendEmail(to: { email: string; name?: string }, subject: string, html: string, replyToOverride?: string) {
   const from = Deno.env.get('MAIL_FROM')
   if (!from) throw new Error('Email is not set up: add the MAIL_FROM secret')
-  const replyTo = Deno.env.get('ACADEMY_EMAIL') ?? from
+  const replyTo = replyToOverride ?? Deno.env.get('ACADEMY_EMAIL') ?? from
   const host = Deno.env.get('SMTP_HOST')
   if (host) {
     const pass = Deno.env.get('SMTP_PASSWORD')
@@ -245,6 +248,20 @@ function renderEmail(m: Outbox, site: string): { subject: string; html: string }
         <p style="line-height:1.6">${d.purpose === 'tutoring' ? 'Your tutor has been asked to confirm the lesson. We’ll let you know as soon as they do.' : 'Your access is active now.'}</p>
         ${btn(d.purpose === 'tutoring' ? '/student/bookings' : '/student/courses', d.purpose === 'tutoring' ? 'View my bookings' : 'Start learning')}`),
     }
+    case 'contact_academy': return {
+      subject: `Website message from ${d.name}${d.topic ? ' — ' + d.topic : ''}`,
+      html: layout('New message from the website', `
+        ${table(row('Name', d.name) + row('Email', d.email) + row('Phone', d.phone) + row('About', d.topic) + row('Sent', d.when))}
+        <p style="line-height:1.6;white-space:pre-line;background:#F3F7FA;padding:14px;border-radius:12px">${esc(String(d.message))}</p>
+        <p style="line-height:1.6;color:#4A5B7A">Reply to this email to answer ${esc(d.name)} directly.</p>`),
+    }
+    case 'contact_reply': return {
+      subject: 'We’ve received your message — LifeChanger Tutors',
+      html: layout(`Thank you, ${first(d.name)}!`, `
+        <p style="line-height:1.6">We’ve received your message${d.topic ? ` about <b>${esc(String(d.topic).toLowerCase())}</b>` : ''} and will get back to you very soon, usually within one working day.</p>
+        <p style="line-height:1.6;white-space:pre-line;background:#F3F7FA;padding:14px;border-radius:12px;color:#4A5B7A">${esc(String(d.message))}</p>
+        ${btn('/tutors', 'Browse our tutors')}`),
+    }
     default: throw new Error(`Unknown email template ${m.template}`)
   }
 }
@@ -260,7 +277,7 @@ async function processOutbox() {
       const to = m.to_email === '@academy' ? (Deno.env.get('ACADEMY_EMAIL') ?? Deno.env.get('MAIL_FROM')) : m.to_email
       if (!to) throw new Error('No ACADEMY_EMAIL set')
       const { subject, html } = renderEmail(m, site)
-      await sendEmail({ email: to, name: m.to_name ?? undefined }, subject, html)
+      await sendEmail({ email: to, name: m.to_name ?? undefined }, subject, html, m.template === 'contact_academy' ? m.data.email : undefined)
       await client.rpc('_email_result', { _id: m.id, _ok: true })
       sent++
     } catch (e) {
@@ -279,7 +296,26 @@ Deno.serve(async (req) => {
   const raw = await req.text()
   let input: { application_id?: string; decision?: string; note?: string } = {}
   try { input = JSON.parse(raw || '{}') ?? {} } catch { /* not JSON */ }
-  if ((input as { action?: string }).action === 'outbox') {
+  const action = (input as { action?: string }).action
+  if (action === 'public_tutors') {
+    try {
+      const f = input as { subject?: string; level?: string; mode?: string; q?: string }
+      const client = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
+      const { data, error } = await client.rpc('search_tutors', { _subject: f.subject || null, _level: f.level || null, _mode: f.mode || null, _q: f.q || null, _limit: 60, _offset: 0 })
+      if (error) throw new Error(error.message)
+      return new Response(JSON.stringify({ tutors: data ?? [] }), { headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' } })
+    } catch (e) { return json({ error: (e as Error).message }, 500) }
+  }
+  if (action === 'contact') {
+    const c = input as { name?: string; email?: string; phone?: string; topic?: string; message?: string; website?: string }
+    if (c.website) return json({ ok: true })   // hidden field: filled in by bots only
+    const client = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
+    const { error } = await client.rpc('_submit_contact', { _name: c.name ?? '', _email: c.email ?? '', _phone: c.phone ?? '', _topic: c.topic ?? '', _message: c.message ?? '' })
+    if (error) return json({ error: error.message }, 400)
+    try { await processOutbox() } catch (e) { console.error('contact: send later', (e as Error).message) }
+    return json({ ok: true })
+  }
+  if (action === 'outbox') {
     try { return json({ ok: true, ...(await processOutbox()) }) } catch (e) { console.error('outbox error', (e as Error).message); return json({ error: (e as Error).message }, 500) }
   }
   const id = (input.application_id ?? new URL(req.url).searchParams.get('application_id') ?? '').trim()
