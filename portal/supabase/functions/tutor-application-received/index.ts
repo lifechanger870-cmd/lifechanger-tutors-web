@@ -6,6 +6,9 @@
 //    (or reuses an existing account), builds the tutor profile and emails the login details (temporary password,
 //    changed at first login). Reject emails the reason.
 //
+// 3. {"action":"outbox"}  → sends queued booking/payment emails (email_outbox). Called by the database (pg_net)
+//    and nudged by the portal; it only ever sends emails the database has queued.
+//
 // Deploy as "tutor-application-received" with Verify JWT OFF (admin calls are checked inside).
 // Secrets: MAIL_FROM, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD (or BREVO_API_KEY), SITE_URL, ACADEMY_EMAIL.
 // Namecheap Private Email: SMTP_HOST=mail.privateemail.com, SMTP_PORT=465.
@@ -202,12 +205,83 @@ async function handleReceived(id: string) {
   }
 }
 
+const naira = (kobo: number) => '₦' + (Number(kobo) / 100).toLocaleString('en-NG', { maximumFractionDigits: 2 })
+type Outbox = { id: string; to_email: string; to_name: string | null; template: string; data: Record<string, any> }
+
+function renderEmail(m: Outbox, site: string): { subject: string; html: string } {
+  const d = m.data
+  const btn = (href: string, label: string) => site ? `<p><a href="${site}${href}" style="display:inline-block;background:#60C000;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:bold">${label}</a></p>` : ''
+  const row = (k: string, v: unknown) => v === null || v === undefined || v === '' ? '' : `<tr><td style="padding:6px 0;color:#4A5B7A;width:130px">${k}</td><td style="padding:6px 0"><b>${esc(String(v))}</b></td></tr>`
+  const table = (rows: string) => `<table role="presentation" style="width:100%;background:#F3F7FA;border-radius:12px;margin:16px 0" cellpadding="0" cellspacing="0"><tr><td style="padding:12px 18px"><table role="presentation" style="width:100%">${rows}</table></td></tr></table>`
+  const first = (n: string) => esc((n || '').split(' ')[0] || n || 'there')
+  switch (m.template) {
+    case 'tutor_booked': return {
+      subject: `New booking: ${d.subject} on ${d.when}`,
+      html: layout(`You’ve been booked, ${first(d.tutor)}!`, `
+        <p style="line-height:1.6"><b>${esc(d.student)}</b> has booked a lesson with you.</p>
+        ${table(row('Subject', d.subject + (d.level ? ' · ' + d.level : '')) + row('When', d.when) + row('Length', `${d.hours} hour${Number(d.hours) === 1 ? '' : 's'}`) + row('Lesson type', d.mode === 'online' ? 'Online' : 'Physical (in person)') + row('Lesson fee', naira(d.amount_kobo)) + row('Booking code', d.code) + row('Student’s note', d.notes))}
+        <p style="line-height:1.6">The student has <b>24 hours to pay</b>. We’ll email you again as soon as payment is made — then you can accept the lesson. The time is held for you in the meantime.</p>
+        ${btn('/tutor', 'Open my tutor dashboard')}`),
+    }
+    case 'tutor_paid': return {
+      subject: `Paid: ${d.student} has paid for ${d.subject} on ${d.when}`,
+      html: layout(`Your student has paid 🎉`, `
+        <p style="line-height:1.6"><b>${esc(d.student)}</b> has paid <b>${naira(d.amount_kobo)}</b> for their lesson with you. Please <b>accept the lesson</b> in your dashboard${d.mode === 'online' ? ' and add the meeting link' : ''}.</p>
+        ${table(row('Subject', d.subject + (d.level ? ' · ' + d.level : '')) + row('When', d.when) + row('Length', `${d.hours} hour${Number(d.hours) === 1 ? '' : 's'}`) + row('Lesson type', d.mode === 'online' ? 'Online' : 'Physical (in person)') + row('Booking code', d.code))}
+        ${btn('/tutor/requests', 'Accept the lesson')}`),
+    }
+    case 'academy_payment': return {
+      subject: `Payment received: ${naira(d.amount_kobo)} — ${d.what}`,
+      html: layout('Payment received', `
+        <p style="line-height:1.6">A payment has been made on LifeChanger Tutors.</p>
+        ${table(row('Amount', naira(d.amount_kobo)) + row('For', d.what) + row('Student', d.student) + row('Email', d.student_email) + row('Paid by', String(d.channel ?? '').replace(/_/g, ' ')) + row('Reference', d.reference) + row('Date', d.when))}
+        ${btn('/admin/payments', 'View payments')}`),
+    }
+    case 'student_receipt': return {
+      subject: `Payment receipt — ${d.what}`,
+      html: layout(`Thank you, ${first(d.student)}!`, `
+        <p style="line-height:1.6">We’ve received your payment. Keep this email as your receipt.</p>
+        ${table(row('Amount', naira(d.amount_kobo)) + row('For', d.what) + row('Reference', d.reference) + row('Date', d.when))}
+        <p style="line-height:1.6">${d.purpose === 'tutoring' ? 'Your tutor has been asked to confirm the lesson. We’ll let you know as soon as they do.' : 'Your access is active now.'}</p>
+        ${btn(d.purpose === 'tutoring' ? '/student/bookings' : '/student/courses', d.purpose === 'tutoring' ? 'View my bookings' : 'Start learning')}`),
+    }
+    default: throw new Error(`Unknown email template ${m.template}`)
+  }
+}
+
+async function processOutbox() {
+  const client = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
+  const site = (Deno.env.get('SITE_URL') ?? '').replace(/\/$/, '')
+  const { data, error } = await client.rpc('_claim_emails', { _limit: 20 })
+  if (error) throw new Error(error.message)
+  let sent = 0, failed = 0
+  for (const m of (data ?? []) as Outbox[]) {
+    try {
+      const to = m.to_email === '@academy' ? (Deno.env.get('ACADEMY_EMAIL') ?? Deno.env.get('MAIL_FROM')) : m.to_email
+      if (!to) throw new Error('No ACADEMY_EMAIL set')
+      const { subject, html } = renderEmail(m, site)
+      await sendEmail({ email: to, name: m.to_name ?? undefined }, subject, html)
+      await client.rpc('_email_result', { _id: m.id, _ok: true })
+      sent++
+    } catch (e) {
+      failed++
+      console.error('outbox: failed', m.id, m.template, (e as Error).message)
+      await client.rpc('_email_result', { _id: m.id, _ok: false, _error: (e as Error).message })
+    }
+  }
+  if (sent || failed) console.log('outbox:', { sent, failed })
+  return { sent, failed }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
   const raw = await req.text()
   let input: { application_id?: string; decision?: string; note?: string } = {}
   try { input = JSON.parse(raw || '{}') ?? {} } catch { /* not JSON */ }
+  if ((input as { action?: string }).action === 'outbox') {
+    try { return json({ ok: true, ...(await processOutbox()) }) } catch (e) { console.error('outbox error', (e as Error).message); return json({ error: (e as Error).message }, 500) }
+  }
   const id = (input.application_id ?? new URL(req.url).searchParams.get('application_id') ?? '').trim()
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
     console.error('no application_id', { contentType: req.headers.get('content-type'), body: raw.slice(0, 200) })

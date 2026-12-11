@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
 import type { BookingStatus } from '@/lib/types'
+import { nudgeEmails } from '@/lib/emails'
 
 async function unwrap<T>(p: PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<T> {
   const { data, error } = await p
@@ -59,7 +60,7 @@ export function useRequestBooking() {
   return useMutation({
     mutationFn: (v: { tutor: string; subject: string; level: string; mode: 'online' | 'physical'; startsAt: string; hours: number; notes: string; location: string }) =>
       unwrap<string>(supabase.rpc('request_booking', { _tutor: v.tutor, _subject: v.subject, _level: v.level, _mode: v.mode, _starts_at: v.startsAt, _hours: v.hours, _notes: v.notes, _location: v.location })),
-    onSuccess: done,
+    onSuccess: () => { nudgeEmails(); return done() },
   })
 }
 export function useCancelMyBooking() {
@@ -198,7 +199,7 @@ export const useAdminBookings = (status: BookingStatus | '', search: string) => 
 })
 export function useMarkBookingPaid() {
   const done = useAdminDone()
-  return useMutation({ mutationFn: (v: { id: string; reference: string; amountKobo: number; channel: string }) => unwrap(supabase.rpc('admin_mark_booking_paid', { _booking: v.id, _reference: v.reference, _amount_kobo: v.amountKobo, _channel: v.channel })), onSuccess: done })
+  return useMutation({ mutationFn: (v: { id: string; reference: string; amountKobo: number; channel: string }) => unwrap(supabase.rpc('admin_mark_booking_paid', { _booking: v.id, _reference: v.reference, _amount_kobo: v.amountKobo, _channel: v.channel })), onSuccess: () => { nudgeEmails(); return done() } })
 }
 export function useAdminUpdateBooking() {
   const done = useAdminDone()

@@ -28,6 +28,7 @@ notifications and certificates — all protected by Row Level Security.
    - `supabase/migrations/20261208000008_tutor_applications.sql`
    - `supabase/migrations/20261211000009_paystack.sql`
    - `supabase/migrations/20261211000010_tutor_payouts.sql`
+   - `supabase/migrations/20261211000011_email_outbox.sql`
    - `supabase/seed.sql` — programmes, classes, subjects, the three plans, plus **demo** courses,
      lessons and a 10-question JAMB Maths practice test so you can try everything.
 4. Optional, development only: sign up a test student in the app, put its email into
@@ -124,6 +125,15 @@ Edge Function `supabase/functions/paystack` (URL must end in `/functions/v1/pays
 each lesson when it's completed. Tutors see fees, commission, earnings and available balance on *Earnings &
 Payouts* and request a payout (minimum ₦1,000, one open request at a time) to their bank account. Admins
 approve, send the transfer, and *Mark paid* with the reference (Admin → Tutor Payouts); the tutor is notified.
+
+## Booking and payment emails
+
+Triggers queue emails in `email_outbox`; the `tutor-application-received` function (`{"action":"outbox"}`)
+sends them, woken by pg_net right after they're queued (the portal also nudges it):
+- tutor: "You've been booked" (new booking, awaiting payment) and "Your student has paid" (accept now);
+- academy (`ACADEMY_EMAIL`): "Payment received" for every successful payment;
+- student: a payment receipt.
+Each event emails once (`dedupe_key`); failures retry up to 5 times.
 
 ## Edge Functions and email
 

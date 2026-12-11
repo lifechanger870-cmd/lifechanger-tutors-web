@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { nudgeEmails } from '@/lib/emails'
 
 export type PayKind = 'plan' | 'course' | 'booking'
 
@@ -33,7 +34,7 @@ export function useVerifyPayment(reference: string | null) {
     queryKey: ['verify-payment', reference], enabled: !!reference, retry: 1, staleTime: Infinity,
     queryFn: async () => {
       const r = await callPaystack<VerifyResult>({ action: 'verify', reference })
-      if (r.status === 'success') qc.invalidateQueries()
+      if (r.status === 'success') { qc.invalidateQueries(); nudgeEmails() }
       return r
     },
   })

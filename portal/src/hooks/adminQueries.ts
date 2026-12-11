@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import type { AppRole } from '@/lib/types'
+import { nudgeEmails } from '@/lib/emails'
 
 async function unwrap<T>(p: PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<T> {
   const { data, error } = await p
@@ -104,7 +105,7 @@ export function useRecordPayment() {
       unwrap<string>(supabase.rpc('admin_record_payment', {
         _email: v.email, _plan: v.plan, _course: v.course, _amount_kobo: v.amountKobo, _reference: v.reference, _channel: v.channel, _paid_at: v.paidAt, _days: v.days,
       })),
-    onSuccess: done,
+    onSuccess: () => { nudgeEmails(); return done() },
   })
 }
 
