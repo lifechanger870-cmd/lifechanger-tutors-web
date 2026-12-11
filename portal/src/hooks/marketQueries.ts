@@ -291,7 +291,7 @@ export function useDecideApplication() {
         // the function's own message is in the response body
         let msg = error.message
         try { const ctx = (error as { context?: Response }).context; if (ctx) msg = (await ctx.json()).error ?? msg } catch { /* keep msg */ }
-        if (/Failed to send a request|Failed to fetch/i.test(msg)) msg = 'The approval service isn’t set up yet. Deploy the “tutor-application-decision” Edge Function in Supabase.'
+        if (/Failed to send a request|Failed to fetch/i.test(msg)) msg = `Couldn’t reach the “tutor-application-decision” function in Supabase — check it is deployed with that exact name and look at its Logs for a startup error. (${msg})`
         throw new Error(msg)
       }
       return data as DecisionResult
