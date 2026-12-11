@@ -1,11 +1,14 @@
-// LifeChanger Tutors — "we've received your application" email.
-// Called by the public tutor application form right after it is submitted.
-// Sends one email to the applicant and one to the academy, once per application.
+// LifeChanger Tutors — tutor application emails and decisions (one function).
 //
-// Secrets (Supabase → Edge Functions → Secrets): MAIL_FROM, SMTP_HOST, SMTP_PORT, SMTP_PASSWORD (or BREVO_API_KEY),
-// SITE_URL, ACADEMY_EMAIL (optional). For Namecheap Private Email: SMTP_HOST=mail.privateemail.com, SMTP_PORT=465.
-// SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided automatically.
-// Deploy with "Verify JWT" turned OFF: anyone filling in the public form calls it.
+// 1. {"application_id"}                                   → "we've received your application" email to the
+//    applicant (+ a copy to the academy). Called by the public form; sent once per application.
+// 2. {"application_id", "decision": "approve"|"reject", "note"} → admins only. Approve creates the tutor's login
+//    (or reuses an existing account), builds the tutor profile and emails the login details (temporary password,
+//    changed at first login). Reject emails the reason.
+//
+// Deploy as "tutor-application-received" with Verify JWT OFF (admin calls are checked inside).
+// Secrets: MAIL_FROM, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD (or BREVO_API_KEY), SITE_URL, ACADEMY_EMAIL.
+// Namecheap Private Email: SMTP_HOST=mail.privateemail.com, SMTP_PORT=465.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import nodemailer from 'npm:nodemailer@6.9.16'
 
@@ -58,21 +61,110 @@ async function sendEmail(to: { email: string; name?: string }, subject: string, 
   if (!res.ok) throw new Error(`Email failed (${res.status}): ${await res.text()}`)
 }
 
-Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
-  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
-  // read the body as text first so a bad request can be logged
-  const raw = await req.text()
-  let id: string | undefined
-  try { id = JSON.parse(raw || '{}')?.application_id } catch { /* not JSON */ }
-  id = id ?? new URL(req.url).searchParams.get('application_id') ?? undefined
-  if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id.trim())) {
-    console.error('tutor-application-received: no application_id', { contentType: req.headers.get('content-type'), body: raw.slice(0, 200) })
-    return json({ error: 'application_id required' }, 400)
+/** 12 characters, no look-alikes (0/O, 1/l/I), at least one digit. */
+function tempPassword() {
+  const chars = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'
+  for (;;) {
+    const bytes = crypto.getRandomValues(new Uint8Array(12))
+    const p = Array.from(bytes, (b) => chars[b % chars.length]).join('')
+    if (/\d/.test(p) && /[A-Z]/.test(p) && /[a-z]/.test(p)) return p
   }
-  id = id.trim()
-  console.log('tutor-application-received: sending for', id)
+}
 
+
+async function handleDecision(req: Request, input: { application_id?: string; decision?: string; note?: string }) {
+  const url = Deno.env.get('SUPABASE_URL')!
+  const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
+
+  // who is calling?
+  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
+  const { data: who } = await admin.auth.getUser(token)
+  if (!who?.user) return json({ error: 'Please sign in again' }, 401)
+  const { data: isAdmin } = await admin.from('user_roles').select('role').eq('user_id', who.user.id).eq('role', 'admin').maybeSingle()
+  if (!isAdmin) return json({ error: 'Administrators only' }, 403)
+
+  const body = input
+
+  const { application_id: id, decision, note = '' } = body
+  if (!id || !['approve', 'reject'].includes(decision ?? '')) return json({ error: 'application_id and decision required' }, 400)
+
+  const { data: a, error: aErr } = await admin.from('tutor_applications').select('*').eq('id', id).maybeSingle()
+  if (aErr) return json({ error: aErr.message }, 500)
+  if (!a) return json({ error: 'Application not found' }, 404)
+  if (!['pending', 'under_review'].includes(a.status)) return json({ error: 'This application has already been decided' }, 409)
+  const site = (Deno.env.get('SITE_URL') ?? '').replace(/\/$/, '')
+  const first = esc(a.full_name.split(' ')[0] || a.full_name)
+
+  if (decision === 'reject') {
+    const { error } = await admin.rpc('_reject_tutor_application', { _id: id, _admin: who.user.id, _note: note })
+    if (error) return json({ error: error.message }, 400)
+    let emailed = true, emailError: string | undefined
+    try {
+      await sendEmail({ email: a.email, name: a.full_name }, 'Your LifeChanger Tutors application', layout(`Hello ${first},`, `
+        <p style="line-height:1.6">Thank you for applying to teach with LifeChanger Tutors. After reviewing your application, we’re unable to accept it at this time.</p>
+        ${note.trim() ? `<p style="line-height:1.6;background:#F3F7FA;padding:12px;border-radius:10px"><b>Note from the academy:</b> ${esc(note.trim())}</p>` : ''}
+        <p style="line-height:1.6">You’re welcome to apply again${site ? ` at <a href="${site}/apply-tutor">${site}/apply-tutor</a>` : ''} once you’ve addressed the points above.</p>`))
+      await admin.from('tutor_applications').update({ decision_email_at: new Date().toISOString() }).eq('id', id)
+    } catch (e) { emailed = false; emailError = (e as Error).message }
+    return json({ ok: true, emailed, emailError })
+  }
+
+  // ── approve ──
+  let userId: string | null = null
+  let password: string | null = null
+  const { data: existing } = await admin.rpc('_user_id_by_email', { _email: a.email })
+  if (existing) {
+    userId = existing as string          // already has an account (e.g. a student): keep their password
+  } else {
+    password = tempPassword()
+    const { data: created, error } = await admin.auth.admin.createUser({
+      email: a.email, password, email_confirm: true,
+      user_metadata: { full_name: a.full_name, phone: a.phone, role: 'tutor', must_change_password: true },
+    })
+    if (error || !created.user) return json({ error: `Couldn’t create the tutor’s account: ${error?.message}` }, 500)
+    userId = created.user.id
+  }
+
+  // public profile photo: copy it from the private application files into the public avatars bucket
+  let photoUrl: string | null = null
+  if (a.photo_path) {
+    const { data: file } = await admin.storage.from('tutor-documents').download(a.photo_path)
+    if (file) {
+      const ext = (a.photo_path.split('.').pop() || 'jpg').toLowerCase()
+      const dest = `${userId}/tutor-${Date.now()}.${ext}`
+      const up = await admin.storage.from('avatars').upload(dest, file, { contentType: file.type || 'image/jpeg', upsert: true })
+      if (!up.error) photoUrl = admin.storage.from('avatars').getPublicUrl(dest).data.publicUrl
+    }
+  }
+
+  const { error: apErr } = await admin.rpc('_approve_tutor_application', { _id: id, _user: userId, _admin: who.user.id, _photo_url: photoUrl })
+  if (apErr) {
+    if (password) await admin.auth.admin.deleteUser(userId!)   // don't leave a half-made account behind
+    return json({ error: apErr.message }, 400)
+  }
+
+  const login = site ? `${site}/login` : 'the LifeChanger Tutors website'
+  let emailed = true, emailError: string | undefined
+  try {
+    await sendEmail({ email: a.email, name: a.full_name }, 'Congratulations — you’re now a LifeChanger tutor!', layout(`Congratulations, ${first}! 🎉`, `
+      <p style="line-height:1.6">You’ve been accepted as a tutor with <b>LifeChanger Tutors</b>. Welcome to the team!</p>
+      <table role="presentation" style="width:100%;background:#F3F7FA;border-radius:12px;margin:16px 0" cellpadding="0" cellspacing="0"><tr><td style="padding:16px 18px;line-height:1.8">
+        <b>Your login details</b><br>
+        Website: ${site ? `<a href="${login}">${login}</a>` : login}<br>
+        Email: <b>${esc(a.email)}</b><br>
+        ${password ? `Temporary password: <b style="font-family:Consolas,monospace;font-size:16px;letter-spacing:1px">${password}</b>` : 'Password: use the password you already have for this account'}
+      </td></tr></table>
+      ${password ? '<p style="line-height:1.6">For your security you’ll be asked to choose your own password the first time you log in. Don’t share this email with anyone.</p>' : ''}
+      <p style="line-height:1.6"><b>Next steps:</b> log in, set the days and times you’re available, and check your profile. Students can then find and book you.</p>
+      ${site ? `<p><a href="${login}" style="display:inline-block;background:#60C000;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:bold">Log in to your tutor dashboard</a></p>` : ''}`))
+    await admin.from('tutor_applications').update({ decision_email_at: new Date().toISOString() }).eq('id', id)
+  } catch (e) { emailed = false; emailError = (e as Error).message; console.error('tutor-application-decision: email failed', emailError) }
+
+  // if the email couldn't be sent, the admin is shown the details to pass on by phone or WhatsApp
+  return json({ ok: true, emailed, emailError, login_email: a.email, temporary_password: emailed ? undefined : password })
+}
+
+async function handleReceived(id: string) {
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
   // claim the email so it can only ever be sent once, and only for a fresh application
   const { data: a, error } = await db.from('tutor_applications')
@@ -107,5 +199,26 @@ Deno.serve(async (req) => {
     // release the claim so it can be retried
     await db.from('tutor_applications').update({ received_email_at: null }).eq('id', id)
     return json({ error: (e as Error).message }, 502)
+  }
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
+  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
+  const raw = await req.text()
+  let input: { application_id?: string; decision?: string; note?: string } = {}
+  try { input = JSON.parse(raw || '{}') ?? {} } catch { /* not JSON */ }
+  const id = (input.application_id ?? new URL(req.url).searchParams.get('application_id') ?? '').trim()
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    console.error('no application_id', { contentType: req.headers.get('content-type'), body: raw.slice(0, 200) })
+    return json({ error: 'application_id required' }, 400)
+  }
+  try {
+    if (input.decision) return await handleDecision(req, { ...input, application_id: id })
+    console.log('confirmation email for', id)
+    return await handleReceived(id)
+  } catch (e) {
+    console.error('unexpected error', (e as Error).message)
+    return json({ error: (e as Error).message }, 500)
   }
 })

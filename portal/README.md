@@ -82,7 +82,7 @@ RLS and the `is_course_instructor()` check in the database, not just the UI.
    application is submitted). The `tutor-application-received` Edge Function emails the applicant
    "we've received your application" and tells the academy.
 2. **Decide:** *Admin → Tutors → Applications*. Open one to read the CV and documents, then **Approve** or
-   **Decline**. The `tutor-application-decision` Edge Function (admins only) creates the tutor's login with
+   **Decline**. The same Edge Function (admin requests only) creates the tutor's login with
    a temporary password (or reuses an existing account with that email), turns the application into an
    approved tutor profile, and emails "Congratulations" with the login details. On first login the tutor
    must choose their own password. Declining emails the reason. If email isn't working, the admin is shown
@@ -106,9 +106,10 @@ Earnings after commission, payout requests and transfers come with Phase 4 (Pays
 
 ## Edge Functions and email
 
-`supabase/functions/tutor-application-received` and `supabase/functions/tutor-application-decision`.
-Deploy each from Supabase → Edge Functions (paste `index.ts`) or `supabase functions deploy <name> --no-verify-jwt`.
-Turn **Verify JWT off** for both (the decision function checks for an admin itself).
+One function, `supabase/functions/tutor-application-received`, sends the "application received" email and
+(for admins) approves or declines applications. Deploy it so its URL ends in `/functions/v1/tutor-application-received`
+(`supabase functions deploy tutor-application-received --no-verify-jwt`, or paste `index.ts` in the dashboard),
+with **Verify JWT off** (admin requests are checked inside).
 
 Secrets (Edge Functions → Secrets). Emails go out through the academy's own mailbox (Namecheap Private Email):
 - `MAIL_FROM` — admin@lifechangertutors.com

@@ -286,12 +286,12 @@ export function useDecideApplication() {
   const done = useAdminDone()
   return useMutation({
     mutationFn: async (v: { id: string; decision: 'approve' | 'reject'; note: string }): Promise<DecisionResult> => {
-      const { data, error } = await supabase.functions.invoke('tutor-application-decision', { body: { application_id: v.id, decision: v.decision, note: v.note } })
+      const { data, error } = await supabase.functions.invoke('tutor-application-received', { body: JSON.stringify({ application_id: v.id, decision: v.decision, note: v.note }), headers: { 'Content-Type': 'application/json' } })
       if (error) {
         // the function's own message is in the response body
         let msg = error.message
         try { const ctx = (error as { context?: Response }).context; if (ctx) msg = (await ctx.json()).error ?? msg } catch { /* keep msg */ }
-        if (/Failed to send a request|Failed to fetch/i.test(msg)) msg = `Couldn’t reach the “tutor-application-decision” function in Supabase — check it is deployed with that exact name and look at its Logs for a startup error. (${msg})`
+        if (/Failed to send a request|Failed to fetch/i.test(msg)) msg = `Couldn’t reach the “tutor-application-received” function in Supabase — check its URL ends in /tutor-application-received and look at its Logs for a startup error. (${msg})`
         throw new Error(msg)
       }
       return data as DecisionResult
