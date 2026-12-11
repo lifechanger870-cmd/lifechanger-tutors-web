@@ -19,15 +19,26 @@ async function callPaystack<T>(body: Record<string, unknown>): Promise<T> {
 export function useCheckout() {
   return useMutation({
     mutationFn: async (v: { kind: PayKind; id: string }) => {
-      const r = await callPaystack<{ authorization_url: string }>({ action: 'initialize', kind: v.kind, id: v.id })
-      window.location.assign(r.authorization_url)
+      const r = await callPaystack<{ authorization_url?: string; paid_with_credit?: boolean; reference: string }>({ action: 'initialize', kind: v.kind, id: v.id })
+      // fully covered by lesson credit: straight to the result page
+      window.location.assign(r.paid_with_credit ? `/student/payment?reference=${encodeURIComponent(r.reference)}` : r.authorization_url!)
       // keep the button busy while the browser leaves the page
       await new Promise(() => undefined)
     },
   })
 }
 
-export interface VerifyResult { status: string; result: string; purpose: 'plan' | 'course' | 'tutoring'; description: string; amount_kobo: number }
+export interface VerifyResult { status: string; result: string; purpose: 'plan' | 'course' | 'tutoring'; description: string; amount_kobo: number; credit_kobo?: number }
+
+/** Lesson credit the student can spend now (applied automatically at checkout). */
+export const useMyCredit = (enabled = true) => useQuery({ queryKey: ['my-credit'], enabled, queryFn: async () => {
+  const { data, error } = await supabase.rpc('my_credit')
+  if (error) throw new Error(error.message)
+  return Number(data ?? 0)
+} })
+
+/** Expire overdue lesson requests and send reminders (also runs on a schedule when available). Never throws. */
+export function runBookingDeadlines() { supabase.rpc('run_booking_deadlines').then(() => undefined, () => undefined) }
 export function useVerifyPayment(reference: string | null) {
   const qc = useQueryClient()
   return useQuery({

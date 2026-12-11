@@ -1,6 +1,7 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { CalendarClock, Inbox, MapPin, Phone, Video } from 'lucide-react'
 import { toast } from 'sonner'
+import { runBookingDeadlines } from '@/hooks/payments'
 import { BOOKING_STATUS, useRespondBooking, useTutorBookings, useUpdateSession, type TutorBooking } from '@/hooks/marketQueries'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -23,6 +24,7 @@ function SessionCard({ b, children }: { b: TutorBooking; children?: ReactNode })
         <p className="flex items-center gap-2 text-sm text-ink-muted">{b.mode === 'online' ? <><Video className="h-4 w-4" aria-hidden />Online{b.meeting_link ? <a href={b.meeting_link} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand hover:underline">meeting link</a> : ''}</> : <><MapPin className="h-4 w-4" aria-hidden />{b.location_text ?? 'Address shared when you accept'}</>}</p>
         {b.student_phone && <p className="flex items-center gap-2 text-sm text-ink-muted"><Phone className="h-4 w-4" aria-hidden /><a href={`tel:${b.student_phone}`} className="hover:text-brand">{b.student_phone}</a></p>}
         {b.notes && <p className="rounded-xl bg-surface p-3 text-sm"><b>Student’s note:</b> {b.notes}</p>}
+        {b.status === 'pending_tutor_confirmation' && b.accept_by && <p className="text-sm font-semibold text-amber-700">Accept by {formatDateTime(b.accept_by)} — after that it’s cancelled automatically.</p>}
         {b.cancel_reason && <p className="text-sm text-red-700">{b.cancel_reason}</p>}
         {b.rating && <p className="text-sm">{'★'.repeat(b.rating)}<span className="text-ink-muted">{'★'.repeat(5 - b.rating)}</span> {b.review}</p>}
       </div>
@@ -33,6 +35,7 @@ function SessionCard({ b, children }: { b: TutorBooking; children?: ReactNode })
 
 export function Requests() {
   const q = useTutorBookings()
+  useEffect(() => { runBookingDeadlines() }, [])
   const respond = useRespondBooking()
   const [accepting, setAccepting] = useState<TutorBooking | null>(null)
   const [declining, setDeclining] = useState<TutorBooking | null>(null)
@@ -43,7 +46,7 @@ export function Requests() {
 
   return (
     <div>
-      <PageHeader title="Booking Requests" subtitle="Paid lessons waiting for you to accept. Students are notified as soon as you respond." />
+      <PageHeader title="Booking Requests" subtitle="Paid lessons waiting for you to accept — you have up to 12 hours. Unanswered requests are cancelled automatically and count as missed." />
       {q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : q.isLoading ? <Skeleton className="h-40" /> : rows.length === 0 ? (
         <EmptyState icon={Inbox} title="No new requests" body="When a student books and pays for a lesson with you, it appears here." />
       ) : (

@@ -2,6 +2,7 @@
 //
 //   {"action":"initialize","kind":"plan"|"course"|"booking","id":"<uuid>"}  signed-in student → Paystack checkout URL
 //   {"action":"verify","reference":"LCT-…"}                                   signed-in student back from checkout
+// Lesson credit is applied automatically; if it covers everything, the item is unlocked without Paystack.
 //   Paystack webhook (header x-paystack-signature)                            charge.success → unlock access
 //
 // Prices always come from the database. Access is granted only after Paystack confirms the payment,
@@ -105,7 +106,14 @@ Deno.serve(async (req) => {
       if (!['plan', 'course', 'booking'].includes(input.kind ?? '') || !/^[0-9a-f-]{36}$/i.test(input.id ?? '')) return json({ error: 'Invalid payment request' }, 400)
       const { data: rows, error } = await db().rpc('_paystack_start', { _user: user.id, _kind: input.kind, _id: input.id })
       if (error) return json({ error: error.message }, 400)
-      const t = (rows as { reference: string; amount_kobo: number; email: string; description: string }[])[0]
+      const t = (rows as { reference: string; amount_kobo: number; email: string; description: string; credit_kobo: number }[])[0]
+      if (t.amount_kobo === 0) {
+        // lesson credit covers it all: no Paystack checkout needed
+        const { data: result, error: fErr } = await db().rpc('_paystack_fulfil', { _reference: t.reference, _amount_kobo: 0, _channel: 'credit', _paid_at: new Date().toISOString(), _gateway: { paid_with: 'credit' } })
+        if (fErr) return json({ error: fErr.message }, 400)
+        console.log('paystack: paid with credit', t.reference, result)
+        return json({ paid_with_credit: true, reference: t.reference, credit_kobo: t.credit_kobo, description: t.description })
+      }
       const site = (Deno.env.get('SITE_URL') ?? new URL(req.headers.get('origin') ?? 'https://lifechangertutors.com').origin).replace(/\/$/, '')
       const data = await paystack('/transaction/initialize', {
         method: 'POST',
@@ -113,19 +121,20 @@ Deno.serve(async (req) => {
           email: t.email, amount: t.amount_kobo, currency: 'NGN', reference: t.reference,
           callback_url: `${site}/student/payment`,
           metadata: { kind: input.kind, item_id: input.id, user_id: user.id, description: t.description,
+            credit_kobo: t.credit_kobo,
             custom_fields: [{ display_name: 'Payment for', variable_name: 'payment_for', value: t.description }] },
         }),
       })
-      return json({ authorization_url: data.authorization_url, reference: t.reference, amount_kobo: t.amount_kobo, description: t.description })
+      return json({ authorization_url: data.authorization_url, reference: t.reference, amount_kobo: t.amount_kobo, credit_kobo: t.credit_kobo, description: t.description })
     }
 
     if (input.action === 'verify') {
       const reference = (input.reference ?? '').trim()
       if (!/^LCT-[A-Z0-9-]+$/.test(reference)) return json({ error: 'Unknown payment reference' }, 400)
-      const { data: own } = await db().from('payment_transactions').select('id, user_id, status, purpose, description, amount_kobo').eq('reference', reference).maybeSingle()
+      const { data: own } = await db().from('payment_transactions').select('id, user_id, status, purpose, description, amount_kobo, credit_used_kobo').eq('reference', reference).maybeSingle()
       if (!own || own.user_id !== user.id) return json({ error: 'Payment not found' }, 404)
       const r = own.status === 'success' ? { status: 'success', result: 'already_fulfilled' } : await settle(reference)
-      return json({ ...r, purpose: own.purpose, description: own.description, amount_kobo: own.amount_kobo })
+      return json({ ...r, purpose: own.purpose, description: own.description, amount_kobo: own.amount_kobo + (own.credit_used_kobo ?? 0), credit_kobo: own.credit_used_kobo ?? 0 })
     }
 
     return json({ error: 'Unknown action' }, 400)

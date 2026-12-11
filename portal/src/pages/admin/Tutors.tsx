@@ -101,6 +101,7 @@ export function TutorDetail() {
           <div className="flex flex-wrap items-center gap-2"><h1 className="font-display text-2xl font-extrabold">{p.full_name}</h1><Badge tone={s.tone}>{s.label}</Badge></div>
           <p className="text-ink-muted">{p.phone} · {[p.area, p.city, p.state].filter(Boolean).join(', ')}</p>
           <p className="text-sm">{p.qualification}, {p.institution} · {p.experience_years} years’ experience</p>
+          {(p.missed_requests ?? 0) > 0 && <p className="text-sm font-semibold text-amber-700">{p.missed_requests} missed lesson request{p.missed_requests === 1 ? '' : 's'} (not accepted in time)</p>}
           {p.review_note && <p className="rounded-xl bg-surface p-2 text-sm"><b>Last note to tutor:</b> {p.review_note}</p>}
         </div>
         <div className="flex flex-wrap gap-2">

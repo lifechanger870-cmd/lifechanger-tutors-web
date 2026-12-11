@@ -1,9 +1,11 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarClock, MapPin, Star, Video } from 'lucide-react'
 import { toast } from 'sonner'
 import { useBookings } from '@/hooks/queries'
-import { useCheckout } from '@/hooks/payments'
+import { runBookingDeadlines, useCheckout, useMyCredit } from '@/hooks/payments'
+import { useQueryClient } from '@tanstack/react-query'
+import { supabase } from '@/lib/supabase'
 import { BOOKING_STATUS, bookingCode, useCancelMyBooking, useMyReviews, useReviewBooking } from '@/hooks/marketQueries'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -42,6 +44,18 @@ export default function Bookings() {
   const reviews = useMyReviews()
   const cancel = useCancelMyBooking()
   const checkout = useCheckout()
+  const credit = useMyCredit()
+  const qc = useQueryClient()
+  const [choosing, setChoosing] = useState<string | null>(null)
+  useEffect(() => { runBookingDeadlines() }, [])
+  const choose = async (id: string, choice: 'credit' | 'refund') => {
+    setChoosing(id)
+    const { error } = await supabase.rpc('choose_refund_option', { _booking: id, _choice: choice })
+    setChoosing(null)
+    if (error) { toast.error(error.message); return }
+    toast.success(choice === 'credit' ? 'Lesson credit added — it’s used automatically at your next checkout' : 'Refund requested — the academy will send your money back')
+    qc.invalidateQueries({ queryKey: ['bookings'] }); qc.invalidateQueries({ queryKey: ['my-credit'] })
+  }
   const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming')
   const [cancelling, setCancelling] = useState<Booking | null>(null)
   const [reason, setReason] = useState('')
@@ -57,6 +71,9 @@ export default function Bookings() {
   return (
     <div>
       <PageHeader title="My Tutor Bookings" subtitle="Your private lessons, online and in person." action={<Link to="/student/find-tutor" className={buttonClass('primary')}>Book a tutor</Link>} />
+      {(credit.data ?? 0) > 0 && (
+        <p className="mb-5 rounded-2xl bg-leaf/10 px-4 py-3 text-sm text-navy">You have <b>{naira(credit.data!)}</b> lesson credit. It’s applied automatically when you pay for a lesson, course or plan.</p>
+      )}
       <div className="mb-5 flex gap-2" role="tablist">
         {(['upcoming', 'past'] as const).map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
@@ -93,7 +110,20 @@ export default function Bookings() {
                     </p>
                   )}
                   {b.tutor_note && <p className="rounded-xl bg-surface p-3 text-sm"><b>From your tutor:</b> {b.tutor_note}</p>}
-                  {b.cancel_reason && b.status !== 'pending_payment' && <p className="text-sm text-red-700">{b.cancel_reason}{b.refund_due ? ' · refund due — the academy will contact you' : ''}</p>}
+                  {b.cancel_reason && b.status !== 'pending_payment' && <p className="text-sm text-red-700">{b.cancel_reason}</p>}
+                  {b.status === 'cancelled' && b.paid_at && b.refund_due && !b.refund_choice && (
+                    <div className="rounded-xl border border-line bg-surface p-3 text-sm">
+                      <p className="mb-2">You paid <b>{naira(b.total_kobo)}</b>. What would you like?</p>
+                      <div className="flex flex-wrap gap-2">
+                        <Button size="sm" loading={choosing === b.id} onClick={() => choose(b.id, 'credit')}>Use as lesson credit (instant)</Button>
+                        <Button size="sm" variant="outline" disabled={choosing === b.id} onClick={() => choose(b.id, 'refund')}>Request a refund</Button>
+                      </div>
+                    </div>
+                  )}
+                  {b.refund_choice === 'credit' && <p className="text-sm text-leaf-700">Added to your lesson credit.</p>}
+                  {b.refund_choice === 'refund' && b.refund_due && <p className="text-sm text-amber-700">Refund requested — the academy will send your money back.</p>}
+                  {b.status === 'refunded' && <p className="text-sm text-ink-muted">Refunded.</p>}
+                  {b.status === 'pending_tutor_confirmation' && b.accept_by && <p className="text-sm text-ink-muted">Your tutor has until {formatDateTime(b.accept_by, b.timezone)} to confirm. If they don’t, you can take lesson credit or a refund.</p>}
                   {reviewed.has(b.id) && <p className="text-sm text-amber-500">{'★'.repeat(reviewed.get(b.id)!)} <span className="text-ink-muted">you reviewed this lesson</span></p>}
                 </div>
                 <div className="flex flex-col items-end justify-between gap-3">

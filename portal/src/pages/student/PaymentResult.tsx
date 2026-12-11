@@ -24,7 +24,7 @@ export default function PaymentResult() {
       <Card className="mx-auto max-w-lg p-8 text-center">
         <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-leaf/15 text-leaf-700"><CheckCircle2 className="h-9 w-9" aria-hidden /></span>
         <h1 className="mt-4 font-display text-2xl font-extrabold">Payment successful</h1>
-        <p className="mt-2 text-ink-muted">{naira(r.amount_kobo)} for <b className="text-navy">{r.description}</b>.</p>
+        <p className="mt-2 text-ink-muted">{naira(r.amount_kobo)} for <b className="text-navy">{r.description}</b>{r.credit_kobo ? <> ({naira(r.credit_kobo)} paid with lesson credit)</> : null}.</p>
         <p className="mt-2 text-sm text-ink-muted">{refund ? 'That lesson time was taken just before your payment completed. The academy will refund you or help you rebook.'
           : r.purpose === 'tutoring' ? 'Your tutor has been asked to confirm the lesson. We’ll notify you.' : 'Your access is active now.'}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3"><Link to={next.to} className={buttonClass('primary')}>{next.label}</Link><Link to="/student/payments" className={buttonClass('outline')}>Receipts</Link></div>

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarClock, Search } from 'lucide-react'
 import { toast } from 'sonner'
+import { runBookingDeadlines } from '@/hooks/payments'
 import { BOOKING_STATUS, useAdminBookings, useAdminUpdateBooking, useMarkBookingPaid, type AdminBookingRow } from '@/hooks/marketQueries'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -19,6 +20,7 @@ export default function TutorBookings() {
   const [search, setSearch] = useState('')
   useEffect(() => { const t = setTimeout(() => setSearch(text.trim()), 300); return () => clearTimeout(t) }, [text])
   const q = useAdminBookings(status, search)
+  useEffect(() => { runBookingDeadlines() }, [])
   const pay = useMarkBookingPaid()
   const upd = useAdminUpdateBooking()
   const [paying, setPaying] = useState<AdminBookingRow | null>(null)
@@ -26,7 +28,7 @@ export default function TutorBookings() {
   const [acting, setActing] = useState<{ b: AdminBookingRow; action: 'cancel' | 'refunded' | 'complete' } | null>(null)
   const [note, setNote] = useState('')
   const rows = q.data ?? []
-  const refundsDue = rows.filter((b) => b.refund_due).length
+  const refundsDue = rows.filter((b) => b.refund_due && b.refund_choice === 'refund').length
 
   return (
     <div>
@@ -40,7 +42,7 @@ export default function TutorBookings() {
         <Select aria-label="Status" className="w-52" value={status} onChange={(e) => setStatus(e.target.value as BookingStatus | '')}>
           <option value="">All bookings</option>{(Object.keys(BOOKING_STATUS) as BookingStatus[]).map((s) => <option key={s} value={s}>{BOOKING_STATUS[s].label}</option>)}
         </Select>
-        {refundsDue > 0 && <Badge tone="red">{refundsDue} refund{refundsDue > 1 ? 's' : ''} due</Badge>}
+        {refundsDue > 0 && <Badge tone="red">{refundsDue} refund{refundsDue > 1 ? 's' : ''} requested</Badge>}
       </Card>
       {q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : q.isLoading ? <Skeleton className="h-80" /> : rows.length === 0 ? (
         <EmptyState icon={CalendarClock} title="No bookings" body="Bookings appear here as soon as a student requests a lesson." />
@@ -58,12 +60,12 @@ export default function TutorBookings() {
                     <td className="px-3 py-3"><Link to={`/admin/students/${b.student_id}`} className="font-medium hover:text-brand">{b.student_name || b.student_email}</Link><div className="text-xs text-ink-muted">{b.student_email}</div></td>
                     <td className="px-3 py-3"><Link to={`/admin/tutors/${b.tutor_id}`} className="font-medium hover:text-brand">{b.tutor_name}</Link></td>
                     <td className="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums">{naira(b.total_kobo)}</td>
-                    <td className="px-3 py-3"><Badge tone={s.tone}>{s.label}</Badge>{b.refund_due && <Badge tone="red" className="ml-1">Refund due</Badge>}{b.cancel_reason && <div className="mt-1 max-w-[200px] text-xs text-ink-muted">{b.cancel_reason}</div>}</td>
+                    <td className="px-3 py-3"><Badge tone={s.tone}>{s.label}</Badge>{b.refund_due && b.refund_choice === 'refund' && <Badge tone="red" className="ml-1">Refund requested</Badge>}{b.refund_due && !b.refund_choice && <Badge tone="amber" className="ml-1">Student choosing credit/refund</Badge>}{b.refund_choice === 'credit' && <Badge tone="green" className="ml-1">Took credit</Badge>}{b.status === 'pending_tutor_confirmation' && b.accept_by && <div className="mt-1 text-xs text-ink-muted">Tutor must accept by {formatDateTime(b.accept_by)}</div>}{b.cancel_reason && <div className="mt-1 max-w-[200px] text-xs text-ink-muted">{b.cancel_reason}</div>}</td>
                     <td className="px-5 py-3">
                       <div className="flex flex-wrap justify-end gap-1.5">
                         {b.status === 'pending_payment' && <Button size="sm" onClick={() => { setPaying(b); setPayForm({ reference: '', amount: String(b.total_kobo / 100), channel: 'paystack_link' }) }}>Record payment</Button>}
                         {['confirmed', 'in_progress'].includes(b.status) && new Date(b.starts_at) <= new Date() && <Button size="sm" variant="outline" onClick={() => { setActing({ b, action: 'complete' }); setNote('') }}>Complete</Button>}
-                        {b.refund_due && <Button size="sm" variant="outline" onClick={() => { setActing({ b, action: 'refunded' }); setNote('') }}>Refund sent</Button>}
+                        {b.refund_due && b.refund_choice !== 'credit' && <Button size="sm" variant="outline" onClick={() => { setActing({ b, action: 'refunded' }); setNote('') }}>Refund sent</Button>}
                         {!['completed', 'cancelled', 'refunded'].includes(b.status) && <Button size="sm" variant="ghost" className="text-red-700" onClick={() => { setActing({ b, action: 'cancel' }); setNote('') }}>Cancel</Button>}
                       </div>
                     </td>
@@ -88,7 +90,7 @@ export default function TutorBookings() {
       </Dialog>
       <Dialog open={!!acting} onClose={() => setActing(null)} title={acting?.action === 'cancel' ? 'Cancel this booking?' : acting?.action === 'refunded' ? 'Refund sent?' : 'Mark as completed?'}>
         <form onSubmit={(e: FormEvent) => { e.preventDefault(); if (acting) upd.mutate({ id: acting.b.id, action: acting.action, note }, { onSuccess: () => { toast.success('Booking updated'); setActing(null) }, onError: (err) => toast.error(errorMessage(err)) }) }} className="space-y-4">
-          <p className="text-ink-muted">{acting?.action === 'cancel' ? (acting.b.paid_at ? 'The student has paid, so the booking will be marked “refund due”. Both sides are notified.' : 'The student hasn’t paid; the time is released.') : acting?.action === 'refunded' ? `Confirm you have sent ${naira(acting.b.total_kobo)} back to the student.` : 'Use this if the tutor taught the lesson but didn’t mark it.'}</p>
+          <p className="text-ink-muted">{acting?.action === 'cancel' ? (acting.b.paid_at ? 'The student has paid, so the booking will be marked “refund due”. Both sides are notified.' : 'The student hasn’t paid; the time is released.') : acting?.action === 'refunded' ? `Confirm you have sent ${naira(acting.b.total_kobo)} back to the student (Paystack dashboard → Transactions → Refund, or bank transfer). The student is notified.` : 'Use this if the tutor taught the lesson but didn’t mark it.'}</p>
           {acting?.action === 'cancel' && <Field label="Reason"><Textarea required rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></Field>}
           <div className="flex justify-end gap-3"><Button type="button" variant="outline" onClick={() => setActing(null)}>Back</Button><Button type="submit" variant={acting?.action === 'cancel' ? 'danger' : 'primary'} loading={upd.isPending}>Confirm</Button></div>
         </form>

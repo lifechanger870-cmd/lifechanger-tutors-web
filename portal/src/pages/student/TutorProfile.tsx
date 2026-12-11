@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { WEEKDAYS, clock, useFreeSlots, useRequestBooking, useTutorPublic } from '@/hooks/marketQueries'
 import { useProfile } from '@/hooks/queries'
 import { useAuth } from '@/hooks/useAuth'
+import { useMyCredit } from '@/hooks/payments'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -29,6 +30,7 @@ export default function TutorProfile({ publicView = false }: { publicView?: bool
   const { id } = useParams()
   const navigate = useNavigate()
   const { user } = useAuth()
+  const credit = useMyCredit(!!user)
   const q = useTutorPublic(id)
   const me = useProfile().data
   const book = useRequestBooking()
@@ -169,6 +171,7 @@ export default function TutorProfile({ publicView = false }: { publicView?: bool
               {mode === 'physical' && <Field label="Lesson address" hint="Shared with the tutor once your lesson is paid"><Textarea required rows={2} value={location} onChange={(e) => setLocation(e.target.value)} /></Field>}
               <Field label="What do you want help with? (optional)"><Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
               {rate && <div className="flex items-baseline justify-between rounded-xl bg-surface p-3"><span className="text-sm text-ink-muted">{hours} hr × {naira(rate)}</span><b className="font-display text-xl text-navy">{naira(rate * hours)}</b></div>}
+              {!!user && (credit.data ?? 0) > 0 && <p className="text-xs text-leaf-700">Your {naira(credit.data!)} lesson credit is applied when you pay.</p>}
               <Button type="submit" size="lg" className="w-full" loading={book.isPending} disabled={!!user && !start}>{user ? 'Request booking' : 'Log in to book'}</Button>
               <p className="text-xs text-ink-muted">{user ? 'Your time is held for 24 hours while you pay. The tutor confirms after payment.'
                 : <>You’ll log in or <Link to={`/register?next=${encodeURIComponent(`/student/tutors/${t.user_id}`)}`} onClick={() => { try { sessionStorage.setItem(DRAFT(t.user_id), JSON.stringify({ mode, date, start, hours, subject, level, notes, location })) } catch { /* ignore */ } }} className="font-semibold text-brand hover:underline">create a free account</Link> first — your chosen time is kept.</>}</p>

@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Button, buttonClass } from '@/components/ui/button'
 import { toast } from 'sonner'
-import { useCheckout } from '@/hooks/payments'
+import { useCheckout, useMyCredit } from '@/hooks/payments'
 import { errorMessage } from '@/lib/utils'
 import { EmptyState, ErrorState, PageHeader } from '@/components/States'
 import { daysLeft, formatDate, naira } from '@/lib/utils'
@@ -26,6 +26,7 @@ export default function Subscriptions() {
   const ents = useEntitlements()
   const plans = usePlans()
   const checkout = useCheckout()
+  const credit = useMyCredit()
   const pay = (kind: 'plan' | 'course', id: string) => checkout.mutate({ kind, id }, { onError: (e) => toast.error(errorMessage(e)) })
   const busy = (id: string) => checkout.isPending && checkout.variables?.id === id
   if (ents.error) return <ErrorState error={ents.error} onRetry={() => ents.refetch()} />
@@ -85,6 +86,7 @@ export default function Subscriptions() {
             </Card>
           ))}
         </div>
+        {(credit.data ?? 0) > 0 && <p className="mt-3 rounded-xl bg-leaf/10 px-3 py-2 text-sm text-navy">Your <b>{naira(credit.data!)}</b> lesson credit is taken off automatically at checkout.</p>}
         <p className="mt-3 text-sm text-ink-muted">Pay securely with card, bank transfer or USSD through Paystack. Access unlocks as soon as payment is confirmed. Paying again before a plan ends adds the new period after the current one.</p>
       </section>
     </div>

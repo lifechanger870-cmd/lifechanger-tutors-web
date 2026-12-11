@@ -237,14 +237,14 @@ function renderEmail(m: Outbox, site: string): { subject: string; html: string }
       subject: `Payment received: ${naira(d.amount_kobo)} — ${d.what}`,
       html: layout('Payment received', `
         <p style="line-height:1.6">A payment has been made on LifeChanger Tutors.</p>
-        ${table(row('Amount', naira(d.amount_kobo)) + row('For', d.what) + row('Student', d.student) + row('Email', d.student_email) + row('Paid by', String(d.channel ?? '').replace(/_/g, ' ')) + row('Reference', d.reference) + row('Date', d.when))}
+        ${table(row('Amount', naira(d.amount_kobo)) + (Number(d.credit_kobo) > 0 ? row('Paid with lesson credit', naira(d.credit_kobo)) : '') + row('For', d.what) + row('Student', d.student) + row('Email', d.student_email) + row('Paid by', String(d.channel ?? '').replace(/_/g, ' ')) + row('Reference', d.reference) + row('Date', d.when))}
         ${btn('/admin/payments', 'View payments')}`),
     }
     case 'student_receipt': return {
       subject: `Payment receipt — ${d.what}`,
       html: layout(`Thank you, ${first(d.student)}!`, `
         <p style="line-height:1.6">We’ve received your payment. Keep this email as your receipt.</p>
-        ${table(row('Amount', naira(d.amount_kobo)) + row('For', d.what) + row('Reference', d.reference) + row('Date', d.when))}
+        ${table(row('Amount', naira(d.amount_kobo)) + (Number(d.credit_kobo) > 0 ? row('Of which lesson credit', naira(d.credit_kobo)) : '') + row('For', d.what) + row('Reference', d.reference) + row('Date', d.when))}
         <p style="line-height:1.6">${d.purpose === 'tutoring' ? 'Your tutor has been asked to confirm the lesson. We’ll let you know as soon as they do.' : 'Your access is active now.'}</p>
         ${btn(d.purpose === 'tutoring' ? '/student/bookings' : '/student/courses', d.purpose === 'tutoring' ? 'View my bookings' : 'Start learning')}`),
     }
@@ -254,6 +254,37 @@ function renderEmail(m: Outbox, site: string): { subject: string; html: string }
         <p style="line-height:1.6">Your <b>${esc(String(d.subject))}</b> lesson with <b>${esc(String(d.tutor))}</b> (${esc(String(d.when))}) is complete.</p>
         <p style="line-height:1.6">Please take a few seconds to rate it. Your review helps other students choose the right tutor, and helps ${esc(String(d.tutor))} grow.</p>
         ${btn('/student/bookings', '★ Rate this lesson')}`),
+    }
+    case 'tutor_accept_reminder': return {
+      subject: `Reminder: accept your ${d.subject} lesson by ${d.deadline}`,
+      html: layout(`Please respond to your lesson request, ${first(d.tutor)}`, `
+        <p style="line-height:1.6">A student has <b>paid</b> for a lesson with you and is waiting for you to accept it.</p>
+        ${table(row('Subject', d.subject) + row('When', d.when) + row('Lesson fee', naira(d.amount_kobo)) + row('Booking code', d.code) + row('Accept by', d.deadline))}
+        <p style="line-height:1.6">If it isn’t accepted by then, it’s cancelled automatically and counts as a missed request on your profile.</p>
+        ${btn('/tutor/requests', 'Accept or decline now')}`),
+    }
+    case 'tutor_request_expired': return {
+      subject: `Lesson request cancelled: ${d.subject} on ${d.when}`,
+      html: layout('A lesson request expired', `
+        <p style="line-height:1.6">Your <b>${esc(String(d.subject))}</b> lesson request for ${esc(String(d.when))} was cancelled because it wasn’t accepted in time, and the student has been offered credit or a refund.</p>
+        <p style="line-height:1.6">To avoid missed requests, keep <b>My Availability</b> up to date and accept requests promptly.</p>
+        ${btn('/tutor/availability', 'Update my availability')}`),
+    }
+    case 'student_lesson_cancelled': return {
+      subject: `Your ${d.subject} lesson was cancelled — choose credit or a refund`,
+      html: layout(`Sorry, ${first(d.student)} — your lesson was cancelled`, `
+        <p style="line-height:1.6">Your <b>${esc(String(d.subject))}</b> lesson with <b>${esc(String(d.tutor))}</b> (${esc(String(d.when))}) has been cancelled${d.reason ? `: ${esc(String(d.reason))}` : ''}.</p>
+        <p style="line-height:1.6">You paid <b>${naira(d.amount_kobo)}</b>. Choose what you’d like:</p>
+        <ul style="line-height:1.8"><li><b>Lesson credit</b> — added instantly and used automatically when you book another tutor, a course or a plan.</li>
+        <li><b>Refund</b> — the academy sends your money back.</li></ul>
+        ${btn('/student/bookings', 'Choose credit or refund')}`),
+    }
+    case 'academy_refund_request': return {
+      subject: `Refund requested: ${naira(d.amount_kobo)} — booking ${d.code}`,
+      html: layout('A student asked for a refund', `
+        ${table(row('Student', d.student) + row('Email', d.student_email) + row('Lesson', `${d.subject} with ${d.tutor}`) + row('Amount', naira(d.amount_kobo)) + row('Booking code', d.code) + row('Cancelled because', d.reason))}
+        <p style="line-height:1.6">Send the refund (Paystack dashboard → Transactions → Refund, or bank transfer), then mark it <b>Refund sent</b> in Tutor Bookings.</p>
+        ${btn('/admin/bookings', 'Open Tutor Bookings')}`),
     }
     case 'contact_academy': return {
       subject: `Website message from ${d.name}${d.topic ? ' — ' + d.topic : ''}`,

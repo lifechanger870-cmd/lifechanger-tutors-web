@@ -128,6 +128,8 @@ export interface Booking {
   tutor_note: string | null
   cancel_reason: string | null
   refund_due: boolean
+  refund_choice: 'credit' | 'refund' | null
+  accept_by: string | null
   paid_at: string | null
   created_at: string
 }

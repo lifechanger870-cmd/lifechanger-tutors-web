@@ -29,7 +29,7 @@ export interface AvailabilityWindow { weekday: number; start_time: string; end_t
 export interface TutorPublic { profile: TutorCard | null; availability: AvailabilityWindow[]; reviews: { rating: number; comment: string | null; created_at: string; student: string }[] }
 
 export interface MyTutorProfile extends TutorCard {
-  phone: string; status: TutorStatus; review_note: string | null; working_days: string | null; working_hours: string | null; approved_at: string | null
+  phone: string; status: TutorStatus; review_note: string | null; missed_requests?: number; working_days: string | null; working_hours: string | null; approved_at: string | null
 }
 
 // ───────── public / student ─────────
@@ -137,7 +137,7 @@ export function useSaveAvailability() {
 export interface TutorBooking {
   id: string; student_name: string; student_phone: string | null; subject: string; level: string | null; mode: 'online' | 'physical'
   starts_at: string; ends_at: string; total_kobo: number; status: BookingStatus; meeting_link: string | null; location_text: string | null
-  notes: string | null; tutor_note: string | null; cancel_reason: string | null; rating: number | null; review: string | null
+  notes: string | null; tutor_note: string | null; cancel_reason: string | null; rating: number | null; review: string | null; accept_by: string | null
 }
 export const useTutorBookings = () => useQuery({ queryKey: ['tutor-bookings'], queryFn: () => unwrap<TutorBooking[]>(supabase.rpc('tutor_bookings_detail')) })
 export const useTutorOverview = () => useQuery({
@@ -191,7 +191,7 @@ export function useHideReview() {
 export interface AdminBookingRow {
   id: string; code: string; student_id: string; student_name: string; student_email: string; tutor_id: string; tutor_name: string; subject: string; level: string | null
   mode: 'online' | 'physical'; starts_at: string; ends_at: string; total_kobo: number; status: BookingStatus; refund_due: boolean; cancel_reason: string | null
-  paid_at: string | null; created_at: string
+  refund_choice: 'credit' | 'refund' | null; accept_by: string | null; paid_at: string | null; created_at: string
 }
 export const useAdminBookings = (status: BookingStatus | '', search: string) => useQuery({
   queryKey: ['admin', 'bookings', status, search], placeholderData: (prev) => prev,

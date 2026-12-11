@@ -33,6 +33,7 @@ notifications and certificates — all protected by Row Level Security.
    - `supabase/migrations/20261211000013_contact_messages.sql`
    - `supabase/migrations/20261211000014_storage_upload_fix.sql`
    - `supabase/migrations/20261211000015_reviews_after_lessons.sql`
+   - `supabase/migrations/20261211000016_booking_safeguards.sql`
    - `supabase/seed.sql` — programmes, classes, subjects, the three plans, plus **demo** courses,
      lessons and a 10-question JAMB Maths practice test so you can try everything.
 4. Optional, development only: sign up a test student in the app, put its email into
@@ -109,7 +110,11 @@ RLS and the `is_course_instructor()` check in the database, not just the UI.
 8. **Cancellations:** free before payment; after payment, students can cancel more than 24 h ahead (refund
    due). Admins can cancel anything and mark refunds as sent.
 
-Earnings after commission, payout requests and transfers come with Phase 4 (Paystack).
+**Safeguards:** a paid request must be accepted within 12 hours (or 2 hours before the lesson, if sooner);
+the tutor is reminded halfway, and unanswered requests are cancelled and counted as missed (pg_cron every 10
+minutes, plus whenever booking pages open). When a paid lesson is cancelled, the student chooses lesson credit
+(instant; applied automatically at the next checkout, covering all or part of the price) or a refund (the
+academy is emailed, sends it, and marks *Refund sent*).
 
 ## Paystack (Phase 4)
 
