@@ -32,6 +32,7 @@ notifications and certificates — all protected by Row Level Security.
    - `supabase/migrations/20261211000012_remove_tutor.sql`
    - `supabase/migrations/20261211000013_contact_messages.sql`
    - `supabase/migrations/20261211000014_storage_upload_fix.sql`
+   - `supabase/migrations/20261211000015_reviews_after_lessons.sql`
    - `supabase/seed.sql` — programmes, classes, subjects, the three plans, plus **demo** courses,
      lessons and a 10-question JAMB Maths practice test so you can try everything.
 4. Optional, development only: sign up a test student in the app, put its email into

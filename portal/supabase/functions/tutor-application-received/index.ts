@@ -248,6 +248,13 @@ function renderEmail(m: Outbox, site: string): { subject: string; html: string }
         <p style="line-height:1.6">${d.purpose === 'tutoring' ? 'Your tutor has been asked to confirm the lesson. We’ll let you know as soon as they do.' : 'Your access is active now.'}</p>
         ${btn(d.purpose === 'tutoring' ? '/student/bookings' : '/student/courses', d.purpose === 'tutoring' ? 'View my bookings' : 'Start learning')}`),
     }
+    case 'student_review_request': return {
+      subject: `How was your ${d.subject} lesson with ${d.tutor}?`,
+      html: layout(`How was your lesson, ${first(d.student)}?`, `
+        <p style="line-height:1.6">Your <b>${esc(String(d.subject))}</b> lesson with <b>${esc(String(d.tutor))}</b> (${esc(String(d.when))}) is complete.</p>
+        <p style="line-height:1.6">Please take a few seconds to rate it. Your review helps other students choose the right tutor, and helps ${esc(String(d.tutor))} grow.</p>
+        ${btn('/student/bookings', '★ Rate this lesson')}`),
+    }
     case 'contact_academy': return {
       subject: `Website message from ${d.name}${d.topic ? ' — ' + d.topic : ''}`,
       html: layout('New message from the website', `

@@ -102,7 +102,7 @@ export default function Bookings() {
                   {b.mode === 'online' && b.status === 'confirmed' && (b.meeting_link
                     ? <a href={b.meeting_link} target="_blank" rel="noopener noreferrer" className={buttonClass('primary', 'sm')}>Join lesson</a>
                     : <span className="text-xs text-ink-muted">Your tutor will add the meeting link</span>)}
-                  {b.status === 'completed' && !reviewed.has(b.id) && <Button size="sm" onClick={() => setReviewing(b)}>Rate this lesson</Button>}
+                  {(b.status === 'completed' || (['confirmed', 'in_progress'].includes(b.status) && new Date(b.ends_at) <= now)) && !reviewed.has(b.id) && <Button size="sm" onClick={() => setReviewing(b)}>Rate this lesson</Button>}
                   {canCancel && <button type="button" onClick={() => setCancelling(b)} className="text-sm font-semibold text-red-700 hover:underline">Cancel</button>}
                   {tab === 'upcoming' && !canCancel && b.status !== 'pending_payment' && <a href={HELP(code)} className="text-sm font-semibold text-brand hover:underline">Need to change it?</a>}
                 </div>
