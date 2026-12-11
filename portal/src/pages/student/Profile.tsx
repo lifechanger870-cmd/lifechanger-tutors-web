@@ -89,7 +89,7 @@ export default function Profile({ settings = false }: { settings?: boolean }) {
     setUploading(true)
     try {
       const path = `${user.id}/avatar-${Date.now()}.${file.name.split('.').pop() ?? 'jpg'}`
-      const { error } = await supabase.storage.from('avatars').upload(path, file, { upsert: true, contentType: file.type })
+      const { error } = await supabase.storage.from('avatars').upload(path, file, { upsert: false, contentType: file.type })
       if (error) throw error
       const url = supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl
       await update.mutateAsync({ avatar_url: url })

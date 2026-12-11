@@ -167,7 +167,8 @@ export function useAdminWrite() {
 }
 
 export async function uploadFile(bucket: 'learning-materials' | 'course-media', path: string, file: File) {
-  const { error } = await supabase.storage.from(bucket).upload(path, file, { upsert: true, contentType: file.type || undefined })
+  // every path is new (timestamped), so no overwrite is needed
+  const { error } = await supabase.storage.from(bucket).upload(path, file, { upsert: false, contentType: file.type || undefined })
   if (error) throw new Error(error.message)
   return bucket === 'course-media' ? supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl : path
 }

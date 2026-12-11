@@ -110,7 +110,7 @@ export async function uploadTutorDocument(userId: string, file: File, title: str
 }
 export async function uploadTutorPhoto(userId: string, file: File) {
   const path = `${userId}/tutor-${Date.now()}.${(file.name.split('.').pop() || 'jpg').toLowerCase()}`
-  const up = await supabase.storage.from('avatars').upload(path, file, { upsert: true, contentType: file.type || undefined })
+  const up = await supabase.storage.from('avatars').upload(path, file, { upsert: false, contentType: file.type || undefined })
   if (up.error) throw new Error(up.error.message)
   return supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl
 }
