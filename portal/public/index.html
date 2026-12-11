@@ -75,14 +75,26 @@ label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14p
 @media(max-width:1080px){.burger{display:inline-flex;align-items:center;justify-content:center}.nav,.acts{display:none}
 .top.open .nav{display:flex;flex-direction:column;align-items:stretch;position:absolute;left:0;right:0;top:100%;background:var(--bg);padding:12px max(5vw,20px) 20px;border-bottom:1px solid var(--line);margin:0}
 .top.open .nav a{font-size:17px;padding:14px 12px}.nav .mob{display:block;color:var(--gt);font-weight:700}}
+/* cinematic nav: transparent over the home hero, solid once the page scrolls */
+.top{transition:background .35s,border-color .35s,box-shadow .35s}
+.top.clear{background:transparent;backdrop-filter:none;border-bottom-color:transparent}
+.top.clear .brand b,.top.clear .nav a,.top.clear .burger{color:#fff}.top.clear .brand small{color:#C9DAF2}
+.top.clear .nav a:hover,.top.clear .nav a.cur{color:#fff;background:rgba(255,255,255,.12)}
+.top.clear .acts .ol{color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
+.top.clear .burger{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.3)}
+.top.solid{box-shadow:0 10px 30px -18px rgba(0,29,87,.35)}
+.nav .mrow{display:none}
+@media(max-width:1080px){.top.open{background:var(--bg)!important}.top.open .brand b,.top.open .nav a,.top.open .burger{color:var(--ink)!important}.top.open .brand small{color:var(--mute)!important}
+.top.open .nav .mrow{display:flex;gap:10px;padding:12px 0 0}.top.open .nav .mrow .btn{flex:1;font-size:16px;padding:0 18px;color:var(--ink)}.top.open .nav .mrow .go{color:#001D57}
+.nav{max-height:calc(100svh - 72px);overflow-y:auto}}
 </style>
 <header class="top" id="top">
 <div class="in">
 <a class="brand" href="#home"><img src="logo.png" alt="LifeChanger Tutors logo" width="52" height="46"><span><b>LifeChanger Tutors</b><small>LifeChanger Online Academy</small></span></a>
 <nav class="nav" aria-label="Main">
-<a href="#home">Home</a><a href="#about">About</a><a href="#courses">Courses</a><a href="#exams">Exam Prep</a><a href="#tutors">Find a Tutor</a><a href="#how">How It Works</a><a href="#contact">Contact</a><a class="mob" href="/register">Register</a><a class="mob" href="/login">Log in</a>
+<a href="#home">Home</a><a href="#about">About</a><a href="#courses">Courses</a><a href="#exams">Examination Preparation</a><a href="#tutors">Find a Tutor</a><a href="#contact">Contact</a><span class="mob mrow"><a class="btn ol" href="/login">Login</a><a class="btn go" href="/register">Register</a></span>
 </nav>
-<div class="acts"><a class="btn ol" href="/login">Log in</a><a class="btn dk" href="/register">Get started</a></div>
+<div class="acts"><a class="btn ol" href="/login">Login</a><a class="btn go" href="/register">Register</a></div>
 <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h16M4 16h16"/></svg></button>
 </div>
 </header>
@@ -372,49 +384,108 @@ label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14p
 @media(max-width:380px){.ph2{transform:scale(.88);transform-origin:top center;margin-bottom:-70px}}
 </style>
 
-<section class="h">
+<style>
+/* ---------- cinematic home ---------- */
+.cine{position:relative;min-height:100svh;margin-top:-71px;display:grid;align-items:center;overflow:hidden;color:#fff;background:#001D57;isolation:isolate}
+.cine .media{position:absolute;inset:-6% 0 0;z-index:-2;will-change:transform}
+.cine .media img,.cine .media video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 35%}
+.cine .media video{opacity:0;transition:opacity 1.2s}.cine .media video.ready{opacity:1}
+.cine::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,rgba(0,29,87,.94) 0%,rgba(0,29,87,.78) 42%,rgba(0,29,87,.38) 75%,rgba(8,117,209,.25) 100%),linear-gradient(0deg,rgba(0,20,60,.75) 0%,transparent 35%)}
+.cine .wrap{width:100%;padding:120px max(5vw,20px) 120px;max-width:1320px}
+.cine .kick{display:inline-flex;align-items:center;gap:10px;font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#B8F07A}
+.cine .kick::before{content:"";width:34px;height:2px;background:#60C000}
+.cine h1{font-size:clamp(42px,6.6vw,92px);line-height:1.02;font-weight:800;letter-spacing:-.035em;max-width:1000px;margin-top:22px}
+.cine h1 .w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.08em;margin-bottom:-.08em}
+.cine h1 .w>span{display:inline-block}
+.cine h1 .hi{color:#8BE03A}
+.cine p.s{font-size:clamp(17px,1.5vw,21px);line-height:1.6;color:#D6E4F5;margin-top:26px;max-width:600px}
+.cine .ctas{display:flex;flex-wrap:wrap;gap:14px;margin-top:38px;justify-content:flex-start}
+.cine .btn{min-height:58px;padding:0 30px;font-size:17px}
+.cine .gl{color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6);background:rgba(255,255,255,.06);backdrop-filter:blur(6px)}.cine .gl:hover{background:rgba(255,255,255,.14)}
+.cine .strip{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px;padding:22px max(5vw,20px);border-top:1px solid rgba(255,255,255,.14);font-size:14px;color:#C9DAF2;max-width:1320px;margin:0 auto}
+.cine .strip b{color:#fff;font:700 16px 'Plus Jakarta Sans',Inter,sans-serif;margin-right:6px}
+.cue{position:absolute;right:max(5vw,20px);bottom:96px;width:28px;height:46px;border-radius:20px;border:2px solid rgba(255,255,255,.5)}
+.cue::after{content:"";position:absolute;left:50%;top:8px;width:4px;height:9px;border-radius:4px;background:#fff;transform:translateX(-50%);animation:cue 1.8s ease-in-out infinite}
+@keyframes cue{60%{transform:translate(-50%,12px);opacity:0}100%{opacity:0}}
+@media(max-width:700px){.cine .wrap{padding:110px 20px 150px}.cine .strip{justify-content:flex-start;gap:6px 18px}.cue{display:none}.cine .btn{flex:1 1 200px}}
+/* showcase */
+.show{display:grid;gap:20px;grid-template-columns:repeat(12,minmax(0,1fr));margin-top:44px}
+.sc2{position:relative;border-radius:26px;overflow:hidden;min-height:340px;color:#fff;text-decoration:none;display:flex;flex-direction:column;justify-content:flex-end;padding:26px;isolation:isolate;box-shadow:0 2px 6px rgba(0,29,87,.08);transition:transform .45s cubic-bezier(.2,.7,.2,1),box-shadow .45s}
+.sc2 .mk{position:absolute;inset:0;z-index:-2;overflow:hidden}
+.sc2 img{width:100%;height:100%;object-fit:cover;transition:transform 1.1s cubic-bezier(.2,.7,.2,1)}
+.sc2::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,29,87,.05) 20%,rgba(0,29,87,.9) 100%)}
+.sc2:hover{transform:translateY(-6px);box-shadow:0 36px 60px -30px rgba(0,29,87,.65)}.sc2:hover img{transform:scale(1.07)}
+.sc2 small{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#B8F07A}
+.sc2 h3{font-size:clamp(24px,2.4vw,32px);margin-top:6px}.sc2 p{font-size:15px;color:#D6E4F5;margin-top:8px;max-width:440px}
+.sc2 .more{display:inline-flex;align-items:center;gap:8px;margin-top:18px;align-self:flex-start;background:#fff;color:#001D57;font-weight:700;font-size:14px;padding:10px 18px;border-radius:999px;transition:background .25s,gap .25s}
+.sc2:hover .more{background:#60C000;gap:12px}
+.sc2.l1{grid-column:span 7;min-height:440px}.sc2.l2{grid-column:span 5;min-height:440px}.sc2.l3,.sc2.l4{grid-column:span 6}
+.sc2.ex{grid-column:span 4;min-height:320px}
+.sc2.ex::after{background:linear-gradient(160deg,var(--t) 0%,rgba(0,29,87,.92) 85%)}
+.sc2.ex .big{position:absolute;right:22px;top:16px;font:800 clamp(48px,5vw,72px)/1 'Plus Jakarta Sans',Inter,sans-serif;letter-spacing:-.04em;opacity:.22}
+@media(max-width:900px){.sc2.l1,.sc2.l2,.sc2.l3,.sc2.l4,.sc2.ex{grid-column:1/-1;min-height:300px}}
+/* tutor discovery */
+.tbar{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px;box-shadow:var(--sh);max-width:760px}
+.tbar input,.tbar select{border:0;min-height:46px;background:transparent;border-radius:999px;flex:1 1 180px}.tbar select{flex:0 1 190px}
+.tbar input:focus,.tbar select:focus{box-shadow:none;background:var(--soft)}
+.tbar .btn{min-height:46px}
+@media(max-width:600px){.tbar{border-radius:22px}.tbar .btn{flex:1 1 100%}}
+.tc .av{transition:transform .4s}.tc:hover .av{transform:scale(1.06)}
+/* inspiration */
+.insp{position:relative;min-height:min(86svh,760px);display:grid;place-items:center;text-align:center;color:#fff;overflow:hidden;isolation:isolate;padding:96px 20px}
+.insp .media{position:absolute;inset:-12% 0;z-index:-2;will-change:transform}.insp .media img{width:100%;height:100%;object-fit:cover}
+.insp::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(70% 70% at 50% 50%,rgba(0,29,87,.62),rgba(0,29,87,.9)),linear-gradient(0deg,rgba(96,192,0,.18),transparent 50%)}
+.insp h2{font-size:clamp(38px,6vw,84px);line-height:1.04;letter-spacing:-.035em;font-weight:800;max-width:1000px;margin:0 auto}
+.insp h2 .w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.08em;margin-bottom:-.08em}.insp h2 .w>span{display:inline-block}
+.insp p{font-size:clamp(17px,1.5vw,20px);color:#D6E4F5;max-width:620px;margin:22px auto 0}
+.insp .btn{margin-top:36px;min-height:58px;padding:0 32px;font-size:17px}
+.insp .stats{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 56px;margin-top:56px}
+.insp .stats b{display:block;font:800 clamp(30px,3vw,42px)/1 'Plus Jakarta Sans',Inter,sans-serif;color:#8BE03A}.insp .stats span{font-size:14px;color:#C9DAF2}
+/* motion helpers: hidden only once the motion script is running */
+.mo [data-rv]{opacity:0;transform:translateY(34px)}
+.mo .cine h1 .w>span,.mo .insp h2 .w>span{transform:translateY(110%)}
+.mo .cine .kick,.mo .cine p.s,.mo .cine .ctas,.mo .cine .strip{opacity:0}
+</style>
+
+<section class="cine" id="hero">
+<div class="media" id="heroMedia">
+<picture><source type="image/webp" media="(max-width:760px)" srcset="photos/hero-900.webp"><source type="image/webp" srcset="photos/hero.webp"><img src="photos/hero.jpg" alt="A student learning on a laptop with LifeChanger Tutors" fetchpriority="high" width="1500" height="844"></picture>
+</div>
 <div class="wrap">
-<div>
-<span class="pillg">Primary 1 to University · Nigeria &amp; beyond</span>
-<h1>Quality Education Without Boundaries.</h1>
-<p class="s">From primary school learning to university-level academic support and examination preparation, LifeChanger Tutors connects learners with quality educational resources and qualified tutors wherever they are.</p>
+<span class="kick">LifeChanger Online Academy · Jos</span>
+<h1 id="heroTitle" aria-label="Your Future Begins With What You Learn Today.">Your Future Begins With What You Learn <span class="hi">Today.</span></h1>
+<p class="s">Discover quality learning, expert tutors and personalised examination preparation, all in one place.</p>
 <div class="ctas"><a class="btn go" href="#courses">Explore Courses</a><a class="btn gl" href="/tutors">Find a Tutor</a></div>
-<a href="#programmes" style="display:inline-block;margin-top:18px;color:#B8F07A;font-weight:600">Find Your Learning Path →</a>
 </div>
-<div class="heroimg" id="heroImg"><div class="fb"></div>
-<div class="fl" style="left:8%;top:12%"><span style="color:#4A5B7A">Now playing</span><b>Quadratic Equations</b><span style="color:#3A7D00;font-weight:600">SS2 Mathematics</span></div>
-<div class="fl b2" style="right:7%;top:42%"><span style="color:#4A5B7A">JAMB practice score</span><b style="font-size:26px">78%</b><span style="color:#3A7D00;font-weight:600">31 of 40 correct</span></div>
-<div class="fl b3" style="left:12%;bottom:10%"><span style="color:#4A5B7A">Tutor booked</span><b>Further Maths · Tue 4 PM</b><span>Online · 2 hours</span></div>
-</div>
-</div>
+<div class="strip"><span><b>Primary 1</b>to university</span><span><b>WAEC · NECO · JAMB</b>CBT practice</span><span><b>Verified tutors</b>online or in person</span><span><b>Secure</b>Paystack payments</span></div>
+<span class="cue" aria-hidden="true"></span>
 </section>
 
 <section class="sec" id="about-home">
 <div class="wrap intro">
-<div>
+<div data-rv>
 <span class="k">About LifeChanger Tutors</span>
-<h2 class="h2" style="font-size:clamp(30px,3.4vw,40px)">One platform for courses, exam practice and private tutors.</h2>
-<p style="font-size:17px;color:var(--mute);margin-top:16px">LifeChanger Tutors is the learning platform of LifeChanger Online Academy in Jos, Plateau State. Students learn from recorded lessons, practise CBT exams and book qualified tutors online or in person — all from one account.</p>
+<h2 class="h2" style="font-size:clamp(30px,3.6vw,46px)">One platform for courses, exam practice and private tutors.</h2>
+<p style="font-size:17px;color:var(--mute);margin-top:16px">LifeChanger Tutors is the learning platform of LifeChanger Online Academy in Jos, Plateau State. Students learn from recorded lessons, practise CBT exams and book qualified tutors online or in person, all from one account.</p>
 </div>
-<div class="pil3">
-<div><i style="background:#0875D1"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M7 4l13 8-13 8z"/></svg></i><h3>Recorded lessons</h3><p>Video, notes and quizzes by class and subject.</p></div>
-<div><i style="background:#001D57"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 4h16v12H4zM8 20h8M12 16v4"/></svg></i><h3>CBT practice</h3><p>Timed exams with instant marking.</p></div>
-<div><i style="background:#3A7D00"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0"/></svg></i><h3>Private tutors</h3><p>Online or in person, by the hour.</p></div>
+<div class="pil3" data-stag>
+<div data-rv><i style="background:#0875D1"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M7 4l13 8-13 8z"/></svg></i><h3>Recorded lessons</h3><p>Video, notes and quizzes by class and subject.</p></div>
+<div data-rv><i style="background:#001D57"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 4h16v12H4zM8 20h8M12 16v4"/></svg></i><h3>CBT practice</h3><p>Timed exams with instant marking.</p></div>
+<div data-rv><i style="background:#3A7D00"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0"/></svg></i><h3>Private tutors</h3><p>Online or in person, by the hour.</p></div>
 </div>
 </div>
 </section>
 
 <section class="sec" id="programmes" style="background:var(--soft)">
 <div class="wrap">
-<span class="k">Find your learning path</span>
-<h2 class="h2" style="font-size:clamp(30px,3.4vw,40px)">Educational programmes</h2>
-<div class="pgrid" id="progGrid"></div>
+<div data-rv style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px"><div style="max-width:680px"><span class="k">Find your learning path</span><h2 class="h2" style="font-size:clamp(30px,3.6vw,46px)">Programmes for every stage, from first lessons to final exams.</h2></div><a class="btn dk" href="#courses">Browse all courses</a></div>
+<div class="show" id="showGrid" data-stag></div>
 </div>
 </section>
 
 <section class="sec" id="demo">
 <div class="wrap demo">
-<div>
+<div data-rv>
 <span class="k">See it in action</span>
 <h2 class="h2" style="font-size:clamp(30px,3.6vw,46px)">From choosing a subject to seeing your score.</h2>
 <p style="font-size:17px;color:var(--mute);margin-top:14px;max-width:520px">Watch how a student learns on LifeChanger Tutors — on any phone, tablet or laptop. Tap a step to jump to it.</p>
@@ -465,7 +536,7 @@ label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14p
 </section>
 
 <section class="sec examb" id="exam-home">
-<div class="wrap">
+<div class="wrap" data-rv>
 <span class="k" style="color:#9BE04A">Examination preparation</span>
 <h2 class="h2" style="font-size:clamp(30px,3.4vw,40px);max-width:680px">Practise in real CBT conditions before exam day.</h2>
 <p style="font-size:17px;color:#C3D2EA;margin-top:14px;max-width:640px">Timed computer-based tests, instant marking and answer explanations for the major examination bodies.</p>
@@ -474,16 +545,27 @@ label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14p
 </div>
 </section>
 
-<section class="sec" style="background:var(--soft)">
+<section class="sec" id="tutors-home" style="background:var(--soft)">
 <div class="wrap">
-<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px"><div style="max-width:640px"><span class="k">Private tutoring · online or in person</span><h2 class="h2" style="font-size:clamp(30px,3.4vw,40px)">Find the right tutor for your learning journey.</h2></div><a class="btn bl2" href="/tutors">Search all tutors</a></div>
-<div class="grid" id="homeTutors" style="margin-top:32px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))"></div>
-<p class="note">Sample tutor profiles — replace with your approved tutors. Verified badges appear only after the academy checks a tutor's documents.</p>
+<div data-rv style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px"><div style="max-width:680px"><span class="k">Private tutoring · online or in person</span><h2 class="h2" style="font-size:clamp(30px,3.6vw,46px)">Find the right tutor for your learning journey.</h2></div><a class="btn bl2" href="/tutors">Search all tutors</a></div>
+<form class="tbar" id="htForm" data-rv role="search" aria-label="Search tutors"><input type="search" id="htq" placeholder="Subject or tutor name, e.g. Chemistry" aria-label="Subject or tutor name"><select id="htm" aria-label="Lesson type"><option value="">Online or in person</option><option value="online">Online</option><option value="physical">In person (Jos)</option></select><button class="btn go" type="submit">Search</button></form>
+<div class="grid" id="homeTutors" data-stag style="margin-top:32px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))"></div>
+<p class="note">Every tutor is approved by the academy. Ratings appear only from students who have had a lesson.</p>
+</div>
+</section>
+
+<section class="insp" id="inspire">
+<div class="media" data-par><img src="photos/sss.webp" alt="" loading="lazy" decoding="async" width="900" height="600"></div>
+<div>
+<h2 id="inspTitle" aria-label="Every Great Achievement Begins With Learning.">Every Great Achievement Begins With Learning.</h2>
+<p data-rv>Every lesson, every practice test and every hour with a tutor moves a learner closer to the result they are working for.</p>
+<a class="btn go" href="#programmes" data-rv>Explore Our Programmes</a>
+<div class="stats" data-stag><div data-rv><b>P1–400L</b><span>Every class, one platform</span></div><div data-rv><b>6</b><span>Exam bodies covered</span></div><div data-rv><b>24/7</b><span>Lessons on any device</span></div></div>
 </div>
 </section>
 
 <section class="sec" id="how">
-<div class="wrap">
+<div class="wrap" data-rv>
 <span class="k">How it works</span><h2 class="h2" style="font-size:clamp(30px,3.4vw,40px)">Two ways to learn, one account.</h2>
 <div class="ways">
 <div><h3 style="font-size:20px;color:var(--bt)">Online courses</h3><ol><li>Pick a subject, package or subscription.</li><li>Pay securely with Paystack.</li><li>Watch lessons, download notes and take quizzes.</li><li>Track progress and earn a completion certificate.</li></ol></div>
@@ -494,8 +576,8 @@ label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14p
 
 <section class="sec" style="background:var(--soft)">
 <div class="wrap">
-<h2 class="h2" style="font-size:clamp(30px,3.4vw,40px)">Why choose LifeChanger Tutors</h2>
-<div class="why">
+<h2 class="h2" data-rv style="font-size:clamp(30px,3.4vw,40px)">Why choose LifeChanger Tutors</h2>
+<div class="why" data-stag>
 <div><i></i><h3>Primary to university</h3><p>One place for every stage, from Primary 1 to 400-level courses.</p></div>
 <div><i></i><h3>Verified tutors</h3><p>Tutors appear as verified only after the academy checks their documents.</p></div>
 <div><i></i><h3>Secure central payments</h3><p>Pay through Paystack. Tutors are paid by the academy after each completed session.</p></div>
@@ -506,8 +588,8 @@ label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14p
 
 <section class="band" id="plans">
 <div class="in">
-<div style="text-align:center"><span class="k">Subscription plans</span><h2 class="h2" style="font-size:clamp(30px,3.4vw,40px)">Simple, affordable access</h2></div>
-<div class="plans" id="planGrid"></div>
+<div style="text-align:center" data-rv><span class="k">Subscription plans</span><h2 class="h2" style="font-size:clamp(30px,3.4vw,40px)">Simple, affordable access</h2></div>
+<div class="plans" id="planGrid" data-stag></div>
 <p class="note" style="text-align:center;margin-top:28px">Examination preparation packages are priced separately. Each purchase carries its own access period.</p>
 </div>
 </section>
@@ -591,7 +673,7 @@ dialog::backdrop{background:rgba(14,23,38,.5);backdrop-filter:blur(4px)}
 </form>
 <p class="count" id="tCount"></p>
 <div class="grid" id="tGrid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))"></div>
-<p class="note">Sample tutor profiles — replace with your approved tutors. Ratings appear only from completed bookings.</p>
+<p class="note">Every tutor is approved by the academy. Ratings appear only from students who have had a lesson.</p>
 </div>
 </section>
 </div>
@@ -702,10 +784,15 @@ dialog::backdrop{background:rgba(14,23,38,.5);backdrop-filter:blur(4px)}
 </footer>
 
 <script src="art.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
 <script>
 {
 /* Real photos: put the files beside this page and write their names here. Empty = the designed fallback is shown. */
-const PHOTOS={hero:'photos/hero.jpg',primary:'photos/primary.jpg',jss:'photos/jss.jpg',sss:'photos/sss.jpg',uni:'photos/uni.jpg',exam:'photos/exam.jpg',courses:'',tutoring:'',about:'',join:''};
+/* Hero video: put compressed MP4 files in /media and write their names here. Empty = the hero photo is shown.
+   desktop ≈ 1280px wide, under 4 MB · mobile ≈ 720px wide, under 1.5 MB. Slow connections and Data Saver always get the photo. */
+const HERO_VIDEO={desktop:'',mobile:''};
+const PHOTOS={hero:'photos/hero.jpg',primary:'photos/primary.webp',jss:'photos/jss.webp',sss:'photos/sss.webp',uni:'photos/uni.webp',exam:'photos/exam.webp',courses:'',tutoring:'',about:'',join:''};
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const API='https://auasunpvtmavkmdzrftm.supabase.co/functions/v1/tutor-application-received',api=b=>fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Something went wrong. Please try again.');return j}),naira=n=>'₦'+Math.round(n).toLocaleString('en-NG');
 const addPhoto=(el,key,alt)=>{if(PHOTOS[key]&&el){el.classList.add('hasph');const i=new Image();i.src=PHOTOS[key];i.alt=alt;i.className=el.id==='joinAside'?'full':'photo';el.prepend(i)}};
@@ -717,7 +804,16 @@ const progs=[
 {id:'sss',n:'Senior Secondary',r:'SS1–SS3',s:'Science, Commercial and Arts streams',big:'SSS',bg:'linear-gradient(135deg,#0A4FA3,#001D57)'},
 {id:'uni',n:'University',r:'Undergraduate',s:'Algebra, Statistics, Calculus, Differential Equations',big:'200L+',bg:'linear-gradient(135deg,#0875D1,#001D57)'},
 {id:'exam',n:'Exam Preparation',r:'WAEC · NECO · JAMB +',s:'Past questions, CBT practice and revision',big:'A+',bg:'linear-gradient(135deg,#60C000,#0875D1)'}];
-$('#progGrid').innerHTML=progs.map(p=>`<a class="pcard" href="#courses" data-prog="${p.id}"><div class="pi" style="background:${p.bg}">${PHOTOS[p.id]?`<img src="${esc(PHOTOS[p.id])}" alt="${esc(p.n)} students" loading="lazy"><b class="bdg" style="background:${p.bg}">${p.big}</b>`:`<span>${p.big}</span>`}</div><div class="pb"><small>${p.r}</small><h3>${p.n}</h3><p>${p.s}</p><em>View courses →</em></div></a>`).join('');
+const SHOW=[
+['l1','primary','Primary Education','Primary 1–6','Strong foundations in Mathematics, English and reasoning, taught one clear step at a time.','#courses','primary'],
+['l2','jss','Junior Secondary','JSS 1–3','Basic Science, Mathematics, Digital Technology and more, building towards the BECE.','#courses','jss'],
+['l3','sss','Senior Secondary','SS1–SS3','Science, Commercial and Arts subjects with worked examples and practice.','#courses','sss'],
+['l4','uni','University','Undergraduate','Calculus, Statistics and Differential Equations for 100 to 400 level.','#courses','uni'],
+['ex','exam','JAMB Preparation','UTME · CBT','Use of English and your three subjects in the real CBT format, with timed mocks.','#exams','exam','JAMB','rgba(8,117,209,.55)','30% 40%'],
+['ex','exam','WAEC Preparation','SSCE · May/June','Past questions, marking-scheme tips and full practice papers for every core subject.','#exams','exam','WAEC','rgba(96,192,0,.5)','70% 50%'],
+['ex','exam','NECO Preparation','SSCE · June/July','Focused revision and timed papers for the National Examinations Council.','#exams','exam','NECO','rgba(0,29,87,.55)','50% 70%']];
+$('#showGrid').innerHTML=SHOW.map(([c,img,n,r,d,href,prog,big,tint,pos])=>`<a class="sc2 ${c}" href="${href}"${href==='#courses'?` data-prog="${prog}"`:''}${tint?` style="--t:${tint}"`:''}><span class="mk"><img src="${esc(PHOTOS[img])}" alt="" loading="lazy" decoding="async" width="900" height="600"${pos?` style="object-position:${pos}"`:''}></span>${big?`<span class="big" aria-hidden="true">${big}</span>`:''}<small>${r}</small><h3>${n}</h3><p>${d}</p><span class="more">${href==='#exams'?'See exam package':'Explore courses'} <span aria-hidden="true">→</span></span></a>`).join('');
+if($('#progGrid'))$('#progGrid').innerHTML=progs.map(p=>`<a class="pcard" href="#courses" data-prog="${p.id}"><div class="pi" style="background:${p.bg}">${PHOTOS[p.id]?`<img src="${esc(PHOTOS[p.id])}" alt="${esc(p.n)} students" loading="lazy"><b class="bdg" style="background:${p.bg}">${p.big}</b>`:`<span>${p.big}</span>`}</div><div class="pb"><small>${p.r}</small><h3>${p.n}</h3><p>${p.s}</p><em>View courses →</em></div></a>`).join('');
 const C=[
 ['Mathematics','Primary 1–6','primary','Subject','Number work, fractions, measurement and problem solving for every primary class.','','12 ÷ 4'],
 ['English Language','Primary 1–6','primary','Subject','Phonics, reading comprehension, grammar and composition.','','Aa'],
@@ -804,7 +900,11 @@ function renderTutors(){
  $('#tGrid').innerHTML=L.length?L.map(({t,i})=>tutorCard(t,i)).join(''):tutorEmpty('No tutors match yet');
 }
 $('#homeTutors').innerHTML='<p style="color:var(--mute)">Loading tutors…</p>';
-api({action:'public_tutors'}).then(j=>{T=j.tutors||[];$('#homeTutors').innerHTML=T.length?T.slice(0,3).map((t,i)=>tutorCard(t,i)).join(''):tutorEmpty('Our first tutors are being verified');renderTutors()})
+function renderHomeTutors(){const q=$('#htq').value.trim().toLowerCase(),m=$('#htm').value;
+ const L=T.map((t,i)=>({t,i})).filter(({t})=>(!q||t.subjects.join(' ').toLowerCase().includes(q)||t.full_name.toLowerCase().includes(q))&&(!m||t.teaching_method==='both'||t.teaching_method===m));
+ $('#homeTutors').innerHTML=!T.length?tutorEmpty('Our first tutors are being verified'):L.length?L.slice(0,6).map(({t,i})=>tutorCard(t,i)).join(''):tutorEmpty('No tutors match that search yet');window.lctReveal&&window.lctReveal('#homeTutors')}
+$('#htForm').addEventListener('submit',e=>{e.preventDefault();renderHomeTutors()});['htq','htm'].forEach(id=>$('#'+id).addEventListener('input',renderHomeTutors));
+api({action:'public_tutors'}).then(j=>{T=j.tutors||[];renderHomeTutors();renderTutors()})
  .catch(()=>{$('#homeTutors').innerHTML=tutorEmpty('Tutors couldn’t load right now');renderTutors()});
 ['tq','tl','tm','tr','ts'].forEach(id=>$('#'+id).addEventListener('input',renderTutors));$('#tForm').addEventListener('submit',e=>e.preventDefault());
 
@@ -826,12 +926,43 @@ document.querySelectorAll('.acts .dk,.nav .mob,.cta .go,.wht2').forEach(a=>a.add
 
 document.addEventListener('click',e=>{const a=e.target.closest('[data-prog]');if(a){cProg=a.dataset.prog;$('#cq').value='';renderCourses()}const q=e.target.closest('[data-q]');if(q){cProg='all';$('#cs').value='';$('#cq').value=q.dataset.q==='Exam'?'':q.dataset.q;$('#ct').value=q.dataset.q==='Exam'?'Exam':'';renderCourses()}});
 
+/* ---------- nav state ---------- */
+const top=$('#top');function navState(){const home=$('[data-view=home]').classList.contains('on'),y=scrollY>40;top.classList.toggle('clear',home&&!y);top.classList.toggle('solid',y)}
+addEventListener('scroll',navState,{passive:true});
+
+/* ---------- hero video (only one video on the page, never on slow links) ---------- */
+{const c=navigator.connection||{},slow=c.saveData||/(^|-)2g/.test(c.effectiveType||''),mob=matchMedia('(max-width:760px)').matches,src=mob?HERO_VIDEO.mobile:HERO_VIDEO.desktop;
+ if(src&&!slow&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const v=document.createElement('video');Object.assign(v,{muted:true,loop:true,playsInline:true,autoplay:true,preload:'metadata'});v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('aria-hidden','true');v.poster=mob?'photos/hero-900.jpg':'photos/hero.jpg';v.src=src;
+  v.addEventListener('playing',()=>v.classList.add('ready'),{once:true});v.addEventListener('error',()=>v.remove());$('#heroMedia').append(v);v.play().catch(()=>{});
+  document.addEventListener('visibilitychange',()=>document.hidden?v.pause():v.play().catch(()=>{}))}}
+
+/* ---------- scroll storytelling (GSAP + ScrollTrigger; skipped for reduced motion or if GSAP fails to load) ---------- */
+const splitWords=el=>{if(!el)return;const html=el.innerHTML;const tmp=document.createElement('div');tmp.innerHTML=html;let out='';tmp.childNodes.forEach(n=>{const txt=n.textContent,cls=n.nodeType===1?n.className:'';txt.split(/(\s+)/).forEach(w=>{if(!w)return;out+=/^\s+$/.test(w)?' ':`<span class="w" aria-hidden="true"><span${cls?` class="${cls}"`:''}>${esc(w)}</span></span>`})});el.innerHTML=out};
+function motion(){const g=window.gsap,ST=window.ScrollTrigger;if(!g||!ST||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ try{g.registerPlugin(ST);splitWords($('#heroTitle'));splitWords($('#inspTitle'));document.documentElement.classList.add('mo');
+  const ease='power3.out';
+  g.timeline({delay:.15}).to('.cine .kick',{opacity:1,duration:.6}).to('#heroTitle .w>span',{y:0,duration:1.1,ease:'power4.out',stagger:.07},'-=.3').to('.cine p.s',{opacity:1,y:0,duration:.8,ease},'-=.6').fromTo('.cine .ctas',{opacity:0,y:16},{opacity:1,y:0,duration:.7,ease},'-=.5').to('.cine .strip',{opacity:1,duration:.8},'-=.3');
+  g.to('#heroMedia',{yPercent:12,scale:1.06,ease:'none',scrollTrigger:{trigger:'#hero',start:'top top',end:'bottom top',scrub:true}});
+  g.to('#hero .wrap',{y:-60,opacity:.2,ease:'none',scrollTrigger:{trigger:'#hero',start:'top top',end:'bottom top',scrub:true}});
+  g.utils.toArray('[data-par]').forEach(m=>g.fromTo(m,{yPercent:-8},{yPercent:8,ease:'none',scrollTrigger:{trigger:m.parentElement,start:'top bottom',end:'bottom top',scrub:true}}));
+  ST.create({trigger:'#inspTitle',start:'top 82%',once:true,onEnter:()=>g.to('#inspTitle .w>span',{y:0,duration:1,ease:'power4.out',stagger:.06})});
+  const single=g.utils.toArray('[data-rv]').filter(el=>!el.parentElement.matches('[data-stag]'));
+  single.forEach(el=>ST.create({trigger:el,start:'top 88%',once:true,onEnter:()=>g.to(el,{opacity:1,y:0,duration:.9,ease})}));
+  window.lctReveal=sel=>{document.querySelectorAll(sel?sel:'[data-stag]').forEach(box=>{const kids=[...box.children].filter(k=>!k.dataset.done);kids.forEach(k=>{k.dataset.done=1;g.set(k,{opacity:0,y:34})});
+   ST.create({trigger:box,start:'top 88%',once:true,onEnter:()=>g.to(kids,{opacity:1,y:0,duration:.8,ease,stagger:.09,clearProps:'transform'})})});ST.refresh()};
+  window.lctReveal();
+  /* image mask reveal on the programme cards */
+  g.utils.toArray('.sc2 .mk').forEach(m=>g.fromTo(m,{clipPath:'inset(14% 10% 14% 10% round 26px)'},{clipPath:'inset(0% 0% 0% 0% round 0px)',duration:1.3,ease:'power3.inOut',scrollTrigger:{trigger:m,start:'top 90%',once:true}}));
+  addEventListener('hashchange',()=>setTimeout(()=>ST.refresh(),60));
+ }catch(err){document.documentElement.classList.remove('mo');console.warn('Motion disabled',err)}}
+if(window.gsap)motion();else addEventListener('load',motion);
+
 const views=[...document.querySelectorAll('[data-view]')].map(v=>v.dataset.view);
 function route(){const h=location.hash.slice(1)||'home';$('#top').classList.remove('open');$('#burger').setAttribute('aria-expanded','false');
  let v=views.includes(h)?h:null,target=null;if(!v){target=document.getElementById(h);v=target?(target.closest('[data-view]')?.dataset.view||'home'):'home'}
  document.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('on',el.dataset.view===v));
  document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('cur',a.getAttribute('href')==='#'+(h==='how'?'how':v)));
- if(target)requestAnimationFrame(()=>target.scrollIntoView());else window.scrollTo(0,0)}
+ if(target)requestAnimationFrame(()=>target.scrollIntoView());else window.scrollTo(0,0);navState()}
 addEventListener('hashchange',route);route();
 $('#burger').addEventListener('click',()=>{const o=$('#top').classList.toggle('open');$('#burger').setAttribute('aria-expanded',o)});
 renderCourses();renderTutors();
