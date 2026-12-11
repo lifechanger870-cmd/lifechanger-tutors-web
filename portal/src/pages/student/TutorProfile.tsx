@@ -4,6 +4,7 @@ import { ArrowLeft, GraduationCap, MapPin, Video } from 'lucide-react'
 import { toast } from 'sonner'
 import { WEEKDAYS, clock, useFreeSlots, useRequestBooking, useTutorPublic } from '@/hooks/marketQueries'
 import { useProfile } from '@/hooks/queries'
+import { useAuth } from '@/hooks/useAuth'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -22,9 +23,12 @@ function nextDays() {
   return out
 }
 
-export default function TutorProfile() {
+const DRAFT = (id: string) => `lct-booking-draft:${id}`
+
+export default function TutorProfile({ publicView = false }: { publicView?: boolean }) {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { user } = useAuth()
   const q = useTutorPublic(id)
   const me = useProfile().data
   const book = useRequestBooking()
@@ -41,7 +45,23 @@ export default function TutorProfile() {
   useEffect(() => { if (t) { setMode(modes[0]); setSubject(t.subjects[0] ?? '') } }, [t?.user_id]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (me?.class_name && !level) setLevel(me.class_name) }, [me?.class_name]) // eslint-disable-line react-hooks/exhaustive-deps
   const slots = useFreeSlots(id, date, mode)
-  useEffect(() => { setStart(''); setHours(1) }, [date, mode])
+  const [restored, setRestored] = useState(false)
+  useEffect(() => { if (restored) { setRestored(false); return } setStart(''); setHours(1) }, [date, mode]) // eslint-disable-line react-hooks/exhaustive-deps
+  // a visitor who picked a time before logging in gets it back afterwards
+  useEffect(() => {
+    if (!id || !user || !t) return
+    try {
+      const raw = sessionStorage.getItem(DRAFT(id))
+      if (!raw) return
+      sessionStorage.removeItem(DRAFT(id))
+      const d = JSON.parse(raw)
+      setRestored(true)
+      if (d.mode) setMode(d.mode); if (d.date) setDate(d.date); if (d.subject) setSubject(d.subject)
+      if (d.level) setLevel(d.level); if (d.notes) setNotes(d.notes); if (d.location) setLocation(d.location)
+      setTimeout(() => { if (d.start) setStart(d.start); if (d.hours) setHours(d.hours); setRestored(false) }, 0)
+      toast.info('Your chosen time is filled in — check it and request the booking.')
+    } catch { /* storage unavailable */ }
+  }, [id, user, t?.user_id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const free = useMemo(() => new Set((slots.data ?? []).map((s) => new Date(s.starts_at).getTime())), [slots.data])
   const maxHours = useMemo(() => {
@@ -60,6 +80,11 @@ export default function TutorProfile() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    if (!user) {
+      try { sessionStorage.setItem(DRAFT(t.user_id), JSON.stringify({ mode, date, start, hours, subject, level, notes, location })) } catch { /* ignore */ }
+      navigate(`/login?next=${encodeURIComponent(`/student/tutors/${t.user_id}`)}`)
+      return
+    }
     if (!start) { toast.error('Choose a start time.'); return }
     book.mutate({ tutor: t.user_id, subject, level, mode, startsAt: start, hours, notes, location }, {
       onSuccess: () => { toast.success('Booking requested — pay to confirm it'); navigate('/student/bookings') },
@@ -69,7 +94,7 @@ export default function TutorProfile() {
 
   return (
     <div className="space-y-6">
-      <Link to="/student/find-tutor" className="inline-flex items-center gap-2 text-sm font-semibold text-brand hover:underline"><ArrowLeft className="h-4 w-4" />All tutors</Link>
+      <Link to={publicView ? '/tutors' : '/student/find-tutor'} className="inline-flex items-center gap-2 text-sm font-semibold text-brand hover:underline"><ArrowLeft className="h-4 w-4" />All tutors</Link>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="space-y-6">
           <Card className="flex flex-wrap gap-5 p-6">
@@ -144,8 +169,9 @@ export default function TutorProfile() {
               {mode === 'physical' && <Field label="Lesson address" hint="Shared with the tutor once your lesson is paid"><Textarea required rows={2} value={location} onChange={(e) => setLocation(e.target.value)} /></Field>}
               <Field label="What do you want help with? (optional)"><Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
               {rate && <div className="flex items-baseline justify-between rounded-xl bg-surface p-3"><span className="text-sm text-ink-muted">{hours} hr × {naira(rate)}</span><b className="font-display text-xl text-navy">{naira(rate * hours)}</b></div>}
-              <Button type="submit" size="lg" className="w-full" loading={book.isPending} disabled={!start}>Request booking</Button>
-              <p className="text-xs text-ink-muted">Your time is held for 24 hours while you pay. The tutor confirms after payment.</p>
+              <Button type="submit" size="lg" className="w-full" loading={book.isPending} disabled={!!user && !start}>{user ? 'Request booking' : 'Log in to book'}</Button>
+              <p className="text-xs text-ink-muted">{user ? 'Your time is held for 24 hours while you pay. The tutor confirms after payment.'
+                : <>You’ll log in or <Link to={`/register?next=${encodeURIComponent(`/student/tutors/${t.user_id}`)}`} onClick={() => { try { sessionStorage.setItem(DRAFT(t.user_id), JSON.stringify({ mode, date, start, hours, subject, level, notes, location })) } catch { /* ignore */ } }} className="font-semibold text-brand hover:underline">create a free account</Link> first — your chosen time is kept.</>}</p>
             </form>
           </CardBody>
         </Card>

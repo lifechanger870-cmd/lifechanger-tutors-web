@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { safeNext } from '@/lib/next'
 import { toast } from 'sonner'
 import { authErrorMessage, supabase } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
@@ -11,7 +12,8 @@ export default function Login() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const from = (location.state as { from?: string } | null)?.from ?? '/'
+  const [params] = useSearchParams()
+  const from = (location.state as { from?: string } | null)?.from ?? safeNext(params.get('next')) ?? '/'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -52,7 +54,7 @@ export default function Login() {
         <button type="button" className="font-semibold text-brand hover:underline" onClick={() => { setMode(mode === 'login' ? 'reset' : 'login'); setError(null) }}>
           {mode === 'login' ? 'Forgot password?' : 'Back to log in'}
         </button>
-        <span className="text-ink-muted">New here? <Link to="/register" className="font-semibold text-brand hover:underline">Create an account</Link></span>
+        <span className="text-ink-muted">New here? <Link to={params.get('next') ? `/register?next=${encodeURIComponent(params.get('next')!)}` : '/register'} className="font-semibold text-brand hover:underline">Create an account</Link></span>
       </div>
     </AuthShell>
   )

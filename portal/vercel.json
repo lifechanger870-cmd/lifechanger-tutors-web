@@ -47,6 +47,14 @@
     {
       "source": "/apply-tutor",
       "destination": "/app.html"
+    },
+    {
+      "source": "/tutors",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/tutors/:path*",
+      "destination": "/app.html"
     }
   ],
   "headers": [

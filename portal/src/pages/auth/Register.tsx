@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { safeNext } from '@/lib/next'
 import { MailCheck } from 'lucide-react'
 import { authErrorMessage, supabase } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
@@ -27,7 +28,8 @@ export default function Register() {
   const [sentTo, setSentTo] = useState<string | null>(null)
 
   if (params.get('as') === 'tutor') return <Navigate to="/apply-tutor" replace />
-  if (user) return <Navigate to="/" replace />
+  const next = safeNext(params.get('next'))
+  if (user) return <Navigate to={next ?? '/'} replace />
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }))
 
   async function onSubmit(e: FormEvent) {
@@ -38,7 +40,7 @@ export default function Register() {
       email: form.email,
       password: form.password,
       options: {
-        emailRedirectTo: `${window.location.origin}/student`,
+        emailRedirectTo: `${window.location.origin}${next ?? '/student'}`,
         data: {
           role, full_name: form.full_name.trim(), phone: form.phone.trim(),
           education_level: role === 'student' ? form.level : null,
@@ -48,7 +50,7 @@ export default function Register() {
     })
     setBusy(false)
     if (error) { setError(authErrorMessage(error.message)); return }
-    if (data.session) navigate('/student', { replace: true })
+    if (data.session) navigate(next ?? '/student', { replace: true })
     else setSentTo(form.email)
   }
 
@@ -105,7 +107,7 @@ export default function Register() {
         <Field label="Password" hint="At least 8 characters."><PasswordInput required minLength={8} autoComplete="new-password" value={form.password} onChange={set('password')} /></Field>
         {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{error}</p>}
         <Button type="submit" size="lg" className="w-full" loading={busy}>Create {role} account</Button>
-        <p className="text-center text-sm text-ink-muted">Already registered? <Link to="/login" className="font-semibold text-brand hover:underline">Log in</Link></p>
+        <p className="text-center text-sm text-ink-muted">Already registered? <Link to={next ? `/login?next=${encodeURIComponent(next)}` : '/login'} className="font-semibold text-brand hover:underline">Log in</Link></p>
       </form>
     </AuthShell>
   )

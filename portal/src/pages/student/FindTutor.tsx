@@ -22,7 +22,7 @@ export function fromPrice(t: Pick<TutorCard, 'rate_online_kobo' | 'rate_physical
   return r.length ? Math.min(...r) : null
 }
 
-export default function FindTutor() {
+export default function FindTutor({ base = '/student/tutors' }: { base?: string }) {
   const [f, setF] = useState({ subject: '', level: '', mode: '', city: '', q: '' })
   const [text, setText] = useState('')
   const [page, setPage] = useState(0)
@@ -57,7 +57,7 @@ export default function FindTutor() {
             {rows.map((t) => {
               const from = fromPrice(t)
               return (
-                <Link key={t.user_id} to={`/student/tutors/${t.user_id}`} className="group">
+                <Link key={t.user_id} to={`${base}/${t.user_id}`} className="group">
                   <Card className="flex h-full flex-col p-5 transition-shadow group-hover:shadow-lg">
                     <div className="flex items-start gap-4">
                       {t.photo_url ? <img src={t.photo_url} alt="" className="h-16 w-16 rounded-full object-cover" /> : <span className="grid h-16 w-16 place-items-center rounded-full bg-brand text-lg font-bold text-white">{initials(t.full_name)}</span>}
