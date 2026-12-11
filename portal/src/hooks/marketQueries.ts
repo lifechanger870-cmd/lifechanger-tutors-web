@@ -338,3 +338,20 @@ export function useSetCommission() {
   const done = useAdminDone()
   return useMutation({ mutationFn: (percent: number) => unwrap(supabase.rpc('admin_set_commission', { _percent: percent })), onSuccess: done })
 }
+
+// ───────── removing a tutor ─────────
+export interface RemovalCheck { name: string | null; upcoming_lessons: number; unpaid_requests: number; open_payouts: number; available_kobo: number; completed_lessons: number }
+export const useRemovalCheck = (id: string | undefined, enabled: boolean) => useQuery({
+  queryKey: ['admin', 'removal-check', id], enabled: !!id && enabled, staleTime: 0,
+  queryFn: () => unwrap<RemovalCheck>(supabase.rpc('admin_tutor_removal_check', { _tutor: id! })),
+})
+export function useRemoveTutor() {
+  const done = useAdminDone()
+  return useMutation({
+    mutationFn: async (v: { id: string; reason: string; settled: boolean }) => {
+      const paths = await unwrap<string[]>(supabase.rpc('admin_remove_tutor', { _tutor: v.id, _reason: v.reason, _earnings_settled: v.settled }))
+      if (paths?.length) await supabase.storage.from('tutor-documents').remove(paths)   // best effort: the records are already gone
+    },
+    onSuccess: done,
+  })
+}

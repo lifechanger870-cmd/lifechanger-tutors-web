@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, FileText, Search, UserCheck } from 'lucide-react'
 import { toast } from 'sonner'
-import { DOC_KINDS, TUTOR_STATUS, WEEKDAYS, clock, documentUrl, useAdminTutor, useAdminTutors, useHideReview, useSetTutorStatus, useVerifyBank, type TutorStatus } from '@/hooks/marketQueries'
+import { DOC_KINDS, TUTOR_STATUS, WEEKDAYS, clock, documentUrl, useAdminTutor, useAdminTutors, useHideReview, useRemovalCheck, useRemoveTutor, useSetTutorStatus, useVerifyBank, type TutorStatus } from '@/hooks/marketQueries'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -75,6 +75,12 @@ export function TutorDetail() {
   const hide = useHideReview()
   const [action, setAction] = useState<(typeof ACTIONS)[number] | null>(null)
   const [note, setNote] = useState('')
+  const navigate = useNavigate()
+  const remove = useRemoveTutor()
+  const [removing, setRemoving] = useState(false)
+  const [reason, setReason] = useState('')
+  const [settled, setSettled] = useState(false)
+  const check = useRemovalCheck(id, removing)
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
   if (q.isLoading || !q.data) return <Skeleton className="h-96" />
   const { profile: p, bank, docs, availability, reviews } = q.data
@@ -99,6 +105,7 @@ export function TutorDetail() {
         </div>
         <div className="flex flex-wrap gap-2">
           {ACTIONS.filter((a) => a.status !== p.status).map((a) => <Button key={a.status} variant={a.variant} onClick={() => { setAction(a); setNote('') }}>{a.label}</Button>)}
+          <Button variant="ghost" className="text-red-700" onClick={() => { setRemoving(true); setReason(''); setSettled(false) }}>Remove tutor</Button>
         </div>
       </Card>
 
@@ -151,6 +158,36 @@ export function TutorDetail() {
           <Field label={action?.needsNote ? 'Message to the tutor' : 'Message to the tutor (optional)'}><Textarea required={action?.needsNote} rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
           <div className="flex justify-end gap-3"><Button type="button" variant="outline" onClick={() => setAction(null)}>Cancel</Button><Button type="submit" variant={action?.variant ?? 'primary'} loading={setStatus.isPending}>{action?.label}</Button></div>
         </form>
+      </Dialog>
+
+      <Dialog open={removing} onClose={() => setRemoving(false)} title={`Remove ${p.full_name}?`}>
+        {check.isLoading || !check.data ? <Skeleton className="h-32" /> : (() => {
+          const c = check.data
+          const blocked = c.upcoming_lessons > 0 || c.open_payouts > 0
+          return (
+            <form onSubmit={(e) => {
+              e.preventDefault()
+              remove.mutate({ id: p.user_id, reason, settled }, {
+                onSuccess: () => { toast.success(`${p.full_name} has been removed`); setRemoving(false); navigate('/admin/tutors', { replace: true }) },
+                onError: (err) => toast.error(errorMessage(err)),
+              })
+            }} className="space-y-4">
+              <p className="text-ink-muted">They disappear from Find a Tutor and can no longer open the tutor dashboard. Their profile, hours, documents and bank details are deleted. Lessons, payments, payouts and reviews stay in your records. This can’t be undone — they would need to apply again.</p>
+              {c.upcoming_lessons > 0 && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-800"><b>{c.upcoming_lessons} paid lesson{c.upcoming_lessons > 1 ? 's' : ''} still to teach.</b> Cancel or complete {c.upcoming_lessons > 1 ? 'them' : 'it'} in <Link to="/admin/bookings" className="font-semibold underline">Tutor Bookings</Link> first.</p>}
+              {c.open_payouts > 0 && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-800"><b>A payout request is being processed.</b> Mark it paid or decline it in <Link to="/admin/payouts" className="font-semibold underline">Tutor Payouts</Link> first.</p>}
+              {c.unpaid_requests > 0 && <p className="text-sm text-ink-muted">{c.unpaid_requests} unpaid booking request{c.unpaid_requests > 1 ? 's' : ''} will be cancelled.</p>}
+              {!blocked && c.available_kobo > 0 && (
+                <label className="flex items-start gap-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+                  <input type="checkbox" checked={settled} onChange={(e) => setSettled(e.target.checked)} className="mt-0.5 h-5 w-5 accent-brand" />
+                  <span>They still have <b>{naira(c.available_kobo)}</b> of earnings not paid out. I’ve settled this with them (or will), and want to remove them anyway.</span>
+                </label>
+              )}
+              {!blocked && <Field label="Reason (kept in the activity log)"><Textarea required rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. No longer teaching with us" /></Field>}
+              <div className="flex justify-end gap-3"><Button type="button" variant="outline" onClick={() => setRemoving(false)}>{blocked ? 'Close' : 'Cancel'}</Button>
+                {!blocked && <Button type="submit" variant="danger" loading={remove.isPending} disabled={c.available_kobo > 0 && !settled}>Remove tutor</Button>}</div>
+            </form>
+          )
+        })()}
       </Dialog>
     </div>
   )
