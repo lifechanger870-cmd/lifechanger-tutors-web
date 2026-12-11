@@ -14,11 +14,11 @@ const NAV: StaffNavItem[] = [
   { to: '/admin/plans', label: 'Plans & Pricing', icon: Wallet },
   { to: '/admin/tutors', label: 'Tutors', icon: UserCheck },
   { to: '/admin/bookings', label: 'Tutor Bookings', icon: CalendarClock },
-  { to: '/admin/payouts', label: 'Tutor Payouts', icon: BarChart3, soon: true },
+  { to: '/admin/payouts', label: 'Tutor Payouts', icon: BarChart3 },
   { to: '/admin/website', label: 'Website Content', icon: Globe, soon: true },
   { to: '/admin/team', label: 'Admins', icon: ShieldCheck },
   { to: '/admin/activity', label: 'Activity Log', icon: History },
-  { to: '/admin/settings', label: 'Settings', icon: Settings2, soon: true },
+  { to: '/admin/settings', label: 'Settings', icon: Settings2 },
 ]
 
 export function AdminLayout() {

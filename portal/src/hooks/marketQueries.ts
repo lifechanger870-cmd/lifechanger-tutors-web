@@ -299,3 +299,41 @@ export function useDecideApplication() {
     onSuccess: done,
   })
 }
+
+// ───────── earnings and payouts ─────────
+export interface Payout {
+  id: string; amount_kobo: number; status: 'requested' | 'approved' | 'paid' | 'rejected'; bank_name: string; account_number: string; account_name: string
+  transfer_reference: string | null; admin_note: string | null; requested_at: string; decided_at: string | null; paid_at: string | null
+}
+export interface Earnings {
+  commission_percent: number; min_payout_kobo: number
+  balance: { gross_kobo: number; commission_kobo: number; earned_kobo: number; paid_kobo: number; pending_kobo: number; available_kobo: number }
+  bank: { bank_name: string; account_number: string; account_name: string; verified: boolean } | null
+  lessons: { id: string; subject: string; student: string; starts_at: string; total_kobo: number; commission_percent: number; earning_kobo: number; completed_at: string | null }[]
+  payouts: Payout[]
+}
+export const PAYOUT_STATUS: Record<Payout['status'], { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'grey' }> = {
+  requested: { label: 'Requested', tone: 'amber' }, approved: { label: 'Approved', tone: 'blue' }, paid: { label: 'Paid', tone: 'green' }, rejected: { label: 'Declined', tone: 'red' },
+}
+export const useEarnings = () => useQuery({ queryKey: ['tutor-earnings'], queryFn: () => unwrap<Earnings>(supabase.rpc('tutor_earnings')) })
+export function useRequestPayout() {
+  const done = useInvalidate(['tutor-earnings'])
+  return useMutation({ mutationFn: (amountKobo: number) => unwrap<string>(supabase.rpc('request_payout', { _amount_kobo: amountKobo })), onSuccess: done })
+}
+export interface AdminPayout extends Payout { tutor_id: string; tutor_name: string; tutor_email: string; bank_verified: boolean; available_kobo: number }
+export const useAdminPayouts = (status: Payout['status'] | '') => useQuery({
+  queryKey: ['admin', 'payouts', status],
+  queryFn: () => unwrap<AdminPayout[]>(supabase.rpc('admin_list_payouts', { _status: status || null })),
+})
+export function useUpdatePayout() {
+  const done = useAdminDone()
+  return useMutation({ mutationFn: (v: { id: string; action: 'approve' | 'paid' | 'reject'; reference?: string; note?: string }) => unwrap(supabase.rpc('admin_update_payout', { _id: v.id, _action: v.action, _reference: v.reference ?? null, _note: v.note ?? null })), onSuccess: done })
+}
+export const useCommission = () => useQuery({
+  queryKey: ['admin', 'commission'],
+  queryFn: async () => Number((await unwrap<{ value: unknown } | null>(supabase.from('app_settings').select('value').eq('key', 'tutor_commission_percent').maybeSingle()))?.value ?? 35),
+})
+export function useSetCommission() {
+  const done = useAdminDone()
+  return useMutation({ mutationFn: (percent: number) => unwrap(supabase.rpc('admin_set_commission', { _percent: percent })), onSuccess: done })
+}

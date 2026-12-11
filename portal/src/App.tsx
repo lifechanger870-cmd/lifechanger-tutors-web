@@ -47,6 +47,8 @@ import { ApplicationDetail as AdminApplicationDetail, ApplicationsList as AdminA
 import ApplyTutor from '@/pages/public/ApplyTutor'
 import { ChangePasswordGate } from '@/components/ChangePasswordGate'
 import AdminTutorBookings from '@/pages/admin/TutorBookings'
+import AdminPayouts from '@/pages/admin/Payouts'
+import AdminSettings from '@/pages/admin/Settings'
 import { TutorLayout } from '@/components/layout/TutorLayout'
 import { TutorGate } from '@/pages/tutor/Gate'
 import TutorOverview from '@/pages/tutor/Overview'
@@ -207,9 +209,9 @@ export default function App() {
         <Route path="tutors/applications/:id" element={<AdminApplicationDetail />} />
         <Route path="tutors/:id" element={<AdminTutorDetail />} />
         <Route path="bookings" element={<AdminTutorBookings />} />
-        <Route path="payouts" element={<Soon title="Tutor Payouts" body="Tutor earnings after commission, payout requests and transfers arrive with online payments (Phase 4). Until then, pay tutors directly and keep the transfer references." />} />
+        <Route path="payouts" element={<AdminPayouts />} />
         <Route path="website" element={<Soon title="Website Content" body="Editing the homepage text, testimonials and FAQs from here is planned for a later phase. For now, changes are made in the website code." />} />
-        <Route path="settings" element={<Soon title="Settings" body="Academy-wide settings (contact details, commission rate, payment keys status) are planned for a later phase." />} />
+        <Route path="settings" element={<AdminSettings />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
       <Route path="/instructor" element={<RequireInstructor><InstructorLayout /></RequireInstructor>}>
