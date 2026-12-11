@@ -26,6 +26,7 @@ notifications and certificates — all protected by Row Level Security.
    - `supabase/migrations/20261208000006_marketplace.sql`
    - `supabase/migrations/20261208000007_tutor_cv.sql`
    - `supabase/migrations/20261208000008_tutor_applications.sql`
+   - `supabase/migrations/20261211000009_paystack.sql`
    - `supabase/seed.sql` — programmes, classes, subjects, the three plans, plus **demo** courses,
      lessons and a 10-question JAMB Maths practice test so you can try everything.
 4. Optional, development only: sign up a test student in the app, put its email into
@@ -103,6 +104,20 @@ RLS and the `is_course_instructor()` check in the database, not just the UI.
    due). Admins can cancel anything and mark refunds as sent.
 
 Earnings after commission, payout requests and transfers come with Phase 4 (Paystack).
+
+## Paystack (Phase 4)
+
+Edge Function `supabase/functions/paystack` (URL must end in `/functions/v1/paystack`, Verify JWT off):
+- **Pay buttons**: plans (Subscriptions), single courses (Browse, course page) and tutor lessons (Bookings) call
+  `initialize`; the function prices the item from the database, records a pending payment and returns
+  Paystack's checkout page. Paystack returns the student to `/student/payment`, which calls `verify`.
+- **Webhook**: set Paystack → Settings → API Keys & Webhooks → Webhook URL to the function URL. Signatures
+  (HMAC-SHA512 with the secret key) are checked, and every payment is re-verified with Paystack's API before
+  `_paystack_fulfil` unlocks access — once, whichever arrives first.
+- Renewing early stacks the new period after the current one. A lesson paid after its time was taken is
+  marked "refund due".
+- Secrets: `PAYSTACK_SECRET_KEY` (test key first, live key when ready) and `SITE_URL`.
+- Admin "Record a payment" still works for bank transfers and cash.
 
 ## Edge Functions and email
 

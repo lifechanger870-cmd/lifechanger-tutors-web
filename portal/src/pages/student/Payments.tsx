@@ -7,7 +7,7 @@ import { EmptyState, ErrorState, PageHeader } from '@/components/States'
 import { formatDateTime, naira } from '@/lib/utils'
 
 const PURPOSE: Record<string, string> = { course: 'Course', package: 'Package', plan: 'Subscription plan', exam_package: 'Exam package', tutoring: 'Tutoring session' }
-const TONE = { success: 'green', failed: 'red', abandoned: 'grey', reversed: 'amber' } as const
+const TONE = { success: 'green', failed: 'red', abandoned: 'grey', reversed: 'amber', pending: 'amber' } as const
 
 export default function Payments() {
   const q = usePayments()
@@ -33,7 +33,7 @@ export default function Payments() {
                   <td className="px-3 font-mono text-xs">{p.reference}</td>
                   <td className="px-3 capitalize">{p.channel?.replace('_', ' ') ?? '—'}</td>
                   <td className="whitespace-nowrap px-3 text-right font-semibold">{naira(p.amount_kobo)}</td>
-                  <td className="px-5 text-right"><Badge tone={TONE[p.status]}>{p.status}</Badge></td>
+                  <td className="px-5 text-right"><Badge tone={TONE[p.status]}>{p.status === 'pending' ? 'not completed' : p.status}</Badge></td>
                 </tr>
               ))}
             </tbody>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { CalendarClock, MapPin, Star, Video } from 'lucide-react'
 import { toast } from 'sonner'
 import { useBookings } from '@/hooks/queries'
+import { useCheckout } from '@/hooks/payments'
 import { BOOKING_STATUS, bookingCode, useCancelMyBooking, useMyReviews, useReviewBooking } from '@/hooks/marketQueries'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -40,6 +41,7 @@ export default function Bookings() {
   const q = useBookings()
   const reviews = useMyReviews()
   const cancel = useCancelMyBooking()
+  const checkout = useCheckout()
   const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming')
   const [cancelling, setCancelling] = useState<Booking | null>(null)
   const [reason, setReason] = useState('')
@@ -87,7 +89,7 @@ export default function Bookings() {
                   </p>
                   {b.status === 'pending_payment' && (
                     <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
-                      Pay <b>{naira(b.total_kobo)}</b> within 24 hours to keep this time. Online card payment is coming soon — for now, message the academy with your booking code <b>{code}</b> for payment details.
+                      Pay <b>{naira(b.total_kobo)}</b> within 24 hours of booking to keep this time. Your tutor is asked to confirm as soon as payment goes through.
                     </p>
                   )}
                   {b.tutor_note && <p className="rounded-xl bg-surface p-3 text-sm"><b>From your tutor:</b> {b.tutor_note}</p>}
@@ -96,7 +98,7 @@ export default function Bookings() {
                 </div>
                 <div className="flex flex-col items-end justify-between gap-3">
                   <div className="text-right"><div className="font-display text-xl font-extrabold">{naira(b.total_kobo)}</div><div className="text-xs text-ink-muted">{hours} hr × {naira(b.hourly_rate_kobo)}</div></div>
-                  {b.status === 'pending_payment' && <a href={WA(`Hello LifeChanger Tutors, I want to pay for tutor booking ${code}: ${b.subject} with ${b.tutor_name}, ${formatDateTime(b.starts_at, b.timezone)} (${naira(b.total_kobo)}).`)} target="_blank" rel="noopener noreferrer" className={buttonClass('primary', 'sm')}>Pay for this lesson</a>}
+                  {b.status === 'pending_payment' && <Button size="sm" loading={checkout.isPending && checkout.variables?.id === b.id} onClick={() => checkout.mutate({ kind: 'booking', id: b.id }, { onError: (e) => toast.error(errorMessage(e)) })}>Pay {naira(b.total_kobo)}</Button>}
                   {b.mode === 'online' && b.status === 'confirmed' && (b.meeting_link
                     ? <a href={b.meeting_link} target="_blank" rel="noopener noreferrer" className={buttonClass('primary', 'sm')}>Join lesson</a>
                     : <span className="text-xs text-ink-muted">Your tutor will add the meeting link</span>)}

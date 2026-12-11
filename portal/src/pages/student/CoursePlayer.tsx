@@ -11,7 +11,8 @@ import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ErrorState } from '@/components/States'
 import { VideoPlayer } from '@/components/VideoPlayer'
-import { cn, durationLabel, errorMessage } from '@/lib/utils'
+import { cn, durationLabel, errorMessage, naira } from '@/lib/utils'
+import { useCheckout } from '@/hooks/payments'
 import type { LessonProgress } from '@/lib/types'
 
 export default function CoursePlayer() {
@@ -22,6 +23,7 @@ export default function CoursePlayer() {
   const cp = useCourseProgress()
   const materials = useMaterials()
   const record = useRecordProgress()
+  const checkout = useCheckout()
 
   const lessons = useMemo(() => course.data?.course_modules.flatMap((m) => m.lessons) ?? [], [course.data])
   const progressById = new Map<string, LessonProgress>((lp.data ?? []).map((p) => [p.lesson_id, p]))
@@ -76,8 +78,12 @@ export default function CoursePlayer() {
                 <Lock className="mx-auto h-8 w-8 text-leaf" aria-hidden />
                 <h2 className="font-display text-xl font-bold">Enrol to watch this lesson</h2>
                 <p className="text-sm text-[#C3D2EA]">Preview lessons are free. Buy this course or a subscription plan to unlock everything.</p>
-                <a className={buttonClass('primary')} target="_blank" rel="noopener noreferrer"
-                  href={`https://wa.me/2348061285313?text=${encodeURIComponent(`Hello LifeChanger Tutors, I want to enrol in ${course.data.title}.`)}`}>Enrol now</a>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {course.data.price_kobo > 0 && (
+                    <Button loading={checkout.isPending} onClick={() => checkout.mutate({ kind: 'course', id: course.data!.id }, { onError: (e) => toast.error(errorMessage(e)) })}>Buy for {naira(course.data.price_kobo)}</Button>
+                  )}
+                  <Link to="/student/subscriptions" className={buttonClass(course.data.price_kobo > 0 ? 'outline' : 'primary', 'md', course.data.price_kobo > 0 ? 'border-white/40 text-white hover:bg-white/10' : '')}>See plans</Link>
+                </div>
               </div>
             </div>
           )}

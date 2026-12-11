@@ -93,11 +93,11 @@ export default function AdminPayments() {
   const open = params.get('record') === '1'
   const setOpen = (v: boolean) => setParams(v ? { record: '1' } : {}, { replace: true })
   const rows = q.data ?? []
-  const total = rows.filter((p) => p.status === 'paid').reduce((s, p) => s + Number(p.amount_kobo), 0)
+  const total = rows.filter((p) => p.status === 'success' || p.status === 'paid').reduce((s, p) => s + Number(p.amount_kobo), 0)
 
   return (
     <div>
-      <PageHeader title="Payments" subtitle="Every payment, newest first. Paystack link payments are recorded here until automatic confirmation is switched on."
+      <PageHeader title="Payments" subtitle="Every payment, newest first. Online Paystack payments appear here automatically. Use Record a payment for bank transfers or cash."
         action={<Button onClick={() => setOpen(true)}><Plus className="h-4 w-4" />Record a payment</Button>} />
       <Card className="mb-5 flex flex-wrap items-center gap-3 p-4">
         <label className="relative min-w-[240px] flex-1">
@@ -124,7 +124,7 @@ export default function AdminPayments() {
                   <td className="whitespace-nowrap px-3 text-right font-semibold tabular-nums">{naira(p.amount_kobo)}</td>
                   <td className="px-3 capitalize">{(p.channel ?? '—').replace(/_/g, ' ')}</td>
                   <td className="px-3 font-mono text-xs">{p.reference}</td>
-                  <td className="px-5"><Badge tone={p.status === 'paid' ? 'green' : p.status === 'pending' ? 'amber' : 'red'}>{p.status}</Badge></td>
+                  <td className="px-5"><Badge tone={p.status === 'success' || p.status === 'paid' ? 'green' : p.status === 'pending' ? 'grey' : 'red'}>{p.status === 'pending' ? 'not completed' : p.status}</Badge></td>
                 </tr>
               ))}
             </tbody>

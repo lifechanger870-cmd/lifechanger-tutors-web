@@ -4,15 +4,17 @@ import { Search } from 'lucide-react'
 import { useCatalogue, useCourseProgress } from '@/hooks/queries'
 import { Input, Select } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
-import { buttonClass } from '@/components/ui/button'
+import { Button, buttonClass } from '@/components/ui/button'
+import { toast } from 'sonner'
+import { useCheckout } from '@/hooks/payments'
 import { EmptyState, ErrorState, PageHeader } from '@/components/States'
 import { CourseThumb } from '@/components/CourseThumb'
-import { naira } from '@/lib/utils'
+import { errorMessage, naira } from '@/lib/utils'
 
-const WA = (text: string) => `https://wa.me/2348061285313?text=${encodeURIComponent(text)}`
 
 export default function BrowseCourses() {
   const cat = useCatalogue()
+  const checkout = useCheckout()
   const progress = useCourseProgress()
   const [q, setQ] = useState('')
   const [programme, setProgramme] = useState('')
@@ -86,7 +88,9 @@ export default function BrowseCourses() {
                     ? <Link to={`/student/learn/${c.slug}`} className={buttonClass('secondary', 'sm')}>Open course</Link>
                     : <div className="flex gap-2">
                         <Link to={`/student/learn/${c.slug}`} className={buttonClass('outline', 'sm')}>Preview</Link>
-                        <a href={WA(`Hello LifeChanger Tutors, I want to enrol in ${c.title}.`)} target="_blank" rel="noopener noreferrer" className={buttonClass('primary', 'sm')}>Enrol</a>
+                        {c.price_kobo > 0
+                          ? <Button size="sm" loading={checkout.isPending && checkout.variables?.id === c.id} onClick={() => checkout.mutate({ kind: 'course', id: c.id }, { onError: (e) => toast.error(errorMessage(e)) })}>Buy</Button>
+                          : <Link to="/student/subscriptions" className={buttonClass('primary', 'sm')}>Subscribe</Link>}
                       </div>}
                 </div>
               </div>
@@ -94,7 +98,7 @@ export default function BrowseCourses() {
           ))}
         </div>
       )}
-      <p className="mt-6 text-sm text-ink-muted">Enrol sends a WhatsApp request to the academy. Card and bank payment through Paystack, with instant access, is added in the payments phase.</p>
+      <p className="mt-6 text-sm text-ink-muted">Buy a single course, or choose a <Link to="/student/subscriptions" className="font-semibold text-brand hover:underline">subscription plan</Link> for every course. Payment is by card, bank transfer or USSD through Paystack, and access unlocks immediately.</p>
     </div>
   )
 }

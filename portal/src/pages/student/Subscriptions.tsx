@@ -4,12 +4,14 @@ import { isEntitlementActive, useEntitlements, usePlans } from '@/hooks/queries'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
-import { buttonClass } from '@/components/ui/button'
+import { Button, buttonClass } from '@/components/ui/button'
+import { toast } from 'sonner'
+import { useCheckout } from '@/hooks/payments'
+import { errorMessage } from '@/lib/utils'
 import { EmptyState, ErrorState, PageHeader } from '@/components/States'
 import { daysLeft, formatDate, naira } from '@/lib/utils'
 import type { Entitlement } from '@/lib/types'
 
-const WA = (t: string) => `https://wa.me/2348061285313?text=${encodeURIComponent(t)}`
 
 function statusOf(e: Entitlement): { label: string; tone: 'green' | 'amber' | 'red' | 'grey' } {
   if (e.status === 'suspended') return { label: 'Suspended', tone: 'amber' }
@@ -23,6 +25,9 @@ function statusOf(e: Entitlement): { label: string; tone: 'green' | 'amber' | 'r
 export default function Subscriptions() {
   const ents = useEntitlements()
   const plans = usePlans()
+  const checkout = useCheckout()
+  const pay = (kind: 'plan' | 'course', id: string) => checkout.mutate({ kind, id }, { onError: (e) => toast.error(errorMessage(e)) })
+  const busy = (id: string) => checkout.isPending && checkout.variables?.id === id
   if (ents.error) return <ErrorState error={ents.error} onRetry={() => ents.refetch()} />
   const list = ents.data ?? []
   const active = list.filter(isEntitlementActive)
@@ -41,7 +46,7 @@ export default function Subscriptions() {
         <Badge tone={s.tone}>{s.label}</Badge>
         {e.course && isEntitlementActive(e) && <Link to={`/student/learn/${e.course.slug}`} className={buttonClass('outline', 'sm')}>Open</Link>}
         {(s.tone === 'amber' || s.tone === 'red') && e.status === 'active' && (
-          <a href={WA(`Hello LifeChanger Tutors, I want to renew: ${e.label}.`)} target="_blank" rel="noopener noreferrer" className={buttonClass('primary', 'sm')}>Renew</a>
+          (e.plan_id || e.course_id) && <Button size="sm" loading={busy((e.plan_id ?? e.course_id)!)} onClick={() => pay(e.plan_id ? 'plan' : 'course', (e.plan_id ?? e.course_id)!)}>Renew</Button>
         )}
       </div>
     )
@@ -76,12 +81,11 @@ export default function Subscriptions() {
               <h3 className="font-display text-lg font-bold">{p.name}</h3>
               <p className="mt-2 font-display text-4xl font-extrabold">{naira(p.price_kobo)}</p>
               <p className="text-sm text-ink-muted">{p.duration_days} days of access to all courses</p>
-              <a href={WA(`Hello LifeChanger Tutors, I want the ${p.name} plan (${naira(p.price_kobo)}).`)} target="_blank" rel="noopener noreferrer"
-                className={buttonClass(p.code === 'termly' ? 'primary' : 'navy', 'md', 'mt-5 w-full')}>Choose {p.name}</a>
+              <Button variant={p.code === 'termly' ? 'primary' : 'navy'} className="mt-5 w-full" loading={busy(p.id)} onClick={() => pay('plan', p.id)}>Pay {naira(p.price_kobo)}</Button>
             </Card>
           ))}
         </div>
-        <p className="mt-3 text-sm text-ink-muted">Plans are arranged with the academy on WhatsApp until Paystack checkout is connected in the payments phase.</p>
+        <p className="mt-3 text-sm text-ink-muted">Pay securely with card, bank transfer or USSD through Paystack. Access unlocks as soon as payment is confirmed. Paying again before a plan ends adds the new period after the current one.</p>
       </section>
     </div>
   )

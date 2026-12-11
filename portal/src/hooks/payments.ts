@@ -1,0 +1,40 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { supabase } from '@/lib/supabase'
+
+export type PayKind = 'plan' | 'course' | 'booking'
+
+async function callPaystack<T>(body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke('paystack', { body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } })
+  if (error) {
+    let msg = error.message
+    try { const ctx = (error as { context?: Response }).context; if (ctx) msg = (await ctx.json()).error ?? msg } catch { /* keep msg */ }
+    if (/Failed to send a request|Failed to fetch/i.test(msg)) msg = 'Online payment isn’t available right now. Please try again shortly or contact the academy.'
+    throw new Error(msg)
+  }
+  return data as T
+}
+
+/** Start a Paystack checkout and send the browser to it. */
+export function useCheckout() {
+  return useMutation({
+    mutationFn: async (v: { kind: PayKind; id: string }) => {
+      const r = await callPaystack<{ authorization_url: string }>({ action: 'initialize', kind: v.kind, id: v.id })
+      window.location.assign(r.authorization_url)
+      // keep the button busy while the browser leaves the page
+      await new Promise(() => undefined)
+    },
+  })
+}
+
+export interface VerifyResult { status: string; result: string; purpose: 'plan' | 'course' | 'tutoring'; description: string; amount_kobo: number }
+export function useVerifyPayment(reference: string | null) {
+  const qc = useQueryClient()
+  return useQuery({
+    queryKey: ['verify-payment', reference], enabled: !!reference, retry: 1, staleTime: Infinity,
+    queryFn: async () => {
+      const r = await callPaystack<VerifyResult>({ action: 'verify', reference })
+      if (r.status === 'success') qc.invalidateQueries()
+      return r
+    },
+  })
+}

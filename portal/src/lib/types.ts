@@ -84,6 +84,7 @@ export interface Entitlement {
   id: string
   scope: 'course' | 'all_courses'
   course_id: string | null
+  plan_id: string | null
   label: string
   starts_at: string
   expires_at: string | null
@@ -97,7 +98,7 @@ export interface Payment {
   reference: string
   amount_kobo: number
   currency: string
-  status: 'success' | 'failed' | 'abandoned' | 'reversed'
+  status: 'pending' | 'success' | 'failed' | 'abandoned' | 'reversed'
   channel: string | null
   purpose: string
   paid_at: string | null

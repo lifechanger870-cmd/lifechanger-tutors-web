@@ -40,6 +40,7 @@ import InstructorCourses from '@/pages/instructor/Courses'
 import CourseWorkspace from '@/pages/instructor/CourseWorkspace'
 import InstructorStudents from '@/pages/instructor/Students'
 import FindTutor from '@/pages/student/FindTutor'
+import PaymentResult from '@/pages/student/PaymentResult'
 import TutorPublicProfile from '@/pages/student/TutorProfile'
 import { TutorDetail as AdminTutorDetail, TutorsList as AdminTutors } from '@/pages/admin/Tutors'
 import { ApplicationDetail as AdminApplicationDetail, ApplicationsList as AdminApplications } from '@/pages/admin/Applications'
@@ -180,6 +181,7 @@ export default function App() {
         <Route path="assignments" element={<ComingSoon title="Assignments" phase="Phase 5 — Academic assessment" body="Assignment submissions, grades and instructor feedback arrive with the assessment phase." />} />
         <Route path="results" element={<Results />} />
         <Route path="find-tutor" element={<FindTutor />} />
+        <Route path="payment" element={<PaymentResult />} />
         <Route path="tutors/:id" element={<TutorPublicProfile />} />
         <Route path="bookings" element={<Bookings />} />
         <Route path="certificates" element={<Certificates />} />

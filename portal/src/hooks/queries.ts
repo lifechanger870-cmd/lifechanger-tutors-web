@@ -132,7 +132,7 @@ export function useEntitlements() {
     enabled: !!user,
     queryFn: () => unwrap<Entitlement[]>(
       supabase.from('access_entitlements')
-        .select('id, scope, course_id, label, starts_at, expires_at, status, created_at, course:courses(slug, title)')
+        .select('id, scope, course_id, plan_id, label, starts_at, expires_at, status, created_at, course:courses(slug, title)')
         .eq('user_id', user!.id).order('created_at', { ascending: false }),
     ),
   })
