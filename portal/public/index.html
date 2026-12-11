@@ -533,8 +533,12 @@ label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14p
 .upc{background:#fff;border-radius:28px;padding:16px 16px 26px;box-shadow:0 18px 40px -26px rgba(0,29,87,.4);text-decoration:none;color:var(--ink);display:flex;flex-direction:column;transition:transform .25s,box-shadow .25s}
 .upc:hover{transform:translateY(-5px);box-shadow:0 30px 50px -28px rgba(0,29,87,.5)}
 .upc img{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:18px}
+.upi{position:relative;display:block;border-radius:18px;overflow:hidden}
+.upi img{border-radius:0!important;object-position:50% 22%;aspect-ratio:4/3!important;transition:transform .5s}.upc:hover .upi img{transform:scale(1.05)}
+.ubdg{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:10px;color:#fff;font:700 17px 'Plus Jakarta Sans',Inter,sans-serif;padding:12px 16px}
+.ubdg i{font-style:normal;width:30px;height:30px;border-radius:50%;background:#fff;color:#001D57;display:grid;place-items:center;font-size:16px;flex:none}
 .upc small{color:var(--ua);font-weight:700;font-size:13px;margin:20px 6px 0}
-.upc h3{font:700 22px 'Plus Jakarta Sans',Inter,sans-serif;margin:6px 6px 0;letter-spacing:-.01em}
+.upc h3{display:none;font:700 22px 'Plus Jakarta Sans',Inter,sans-serif;margin:6px 6px 0;letter-spacing:-.01em}
 .upc p{color:var(--mute);margin:10px 6px 0;font-size:15.5px}
 .upc em{font-style:normal;color:var(--ua);font-weight:700;margin:auto 6px 0;padding-top:16px}
 /* stats */
@@ -593,7 +597,7 @@ label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14p
 <p class="usub" data-up>LifeChanger Tutors gives you two ways to learn that work separately or together: online courses with CBT practice, and private tutors.</p>
 <div class="ucards">
 <article class="ucard" data-up style="--ring:#60C000;--hl:#8BE03A">
-<div class="orb" aria-hidden="true"><img src="photos/hero-900.webp" alt="" width="200" height="200" fetchpriority="high"></div>
+<div class="orb" aria-hidden="true"><img src="photos/lc-headphones.webp" alt="" width="200" height="200" fetchpriority="high"></div>
 <small>Online Courses &amp; CBT Practice</small>
 <h3>Video lessons, notes and timed exams for every class.</h3>
 <p>From Primary 1 to university, plus WAEC, NECO and JAMB preparation. Learn on any phone, tablet or laptop.</p>
@@ -602,7 +606,7 @@ label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14p
 <div class="bt"><a class="upill w" href="/register">Start learning</a><a class="upill o" href="#courses">Browse courses</a></div>
 </article>
 <article class="ucard" data-up style="--ring:#0875D1;--hl:#7CC4FF">
-<div class="orb" aria-hidden="true"><img src="photos/jss.webp" alt="" width="200" height="200"></div>
+<div class="orb" aria-hidden="true"><img src="photos/lc-group.webp" alt="" width="200" height="200"></div>
 <small>Private Tutors, Online or In Person</small>
 <h3>One-to-one lessons with tutors approved by the academy.</h3>
 <p>Search by subject, class and location in Jos. Book the hours you need and pay securely on the platform.</p>
@@ -622,8 +626,8 @@ label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14p
 <div class="bt"><a class="upill w" href="/register">Sign up free</a><a class="upill o" href="/login">Log in</a></div>
 <div class="ucol" aria-hidden="true">
 <img class="c1" src="photos/primary.webp" alt="" loading="lazy"><img class="c2" src="photos/sss.webp" alt="" loading="lazy">
-<div class="mid"><img src="photos/hero-900.webp" alt="" loading="lazy"></div>
-<img class="c4" src="photos/uni.webp" alt="" loading="lazy"><img class="c5" src="photos/exam.webp" alt="" loading="lazy">
+<div class="mid"><img src="photos/lc-writing.webp" alt="" loading="lazy"></div>
+<img class="c4" src="photos/uni.webp" alt="" loading="lazy"><img class="c5" src="photos/jss.webp" alt="" loading="lazy">
 </div>
 </div>
 </div>
@@ -757,7 +761,7 @@ label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14p
 
 <section class="us" style="padding-top:0">
 <div class="uw ucon">
-<img src="photos/sss.webp" alt="A student learning" loading="lazy" width="900" height="600" data-rv>
+<img src="photos/lc-backpack.webp" alt="A smiling student with his books" loading="lazy" width="660" height="602" data-rv>
 <div data-rv>
 <h2>Contact us</h2>
 <p>Need more information? Talk to our team in Jos about courses, exam packages or tutors.</p>
@@ -951,7 +955,7 @@ dialog::backdrop{background:rgba(14,23,38,.5);backdrop-filter:blur(4px)}
 /* Real photos: put the files beside this page and write their names here. Empty = the designed fallback is shown. */
 /* Hero video: put compressed MP4 files in /media and write their names here. Empty = the hero photo is shown.
    desktop ≈ 1280px wide, under 4 MB · mobile ≈ 720px wide, under 1.5 MB. Slow connections and Data Saver always get the photo. */
-const PHOTOS={hero:'photos/hero.jpg',primary:'photos/primary.webp',jss:'photos/jss.webp',sss:'photos/sss.webp',uni:'photos/uni.webp',exam:'photos/exam.webp',courses:'',tutoring:'',about:'',join:''};
+const PHOTOS={hero:'photos/hero.jpg',primary:'photos/lc-primary.webp',jss:'photos/lc-jss.webp',sss:'photos/lc-sss.webp',uni:'photos/lc-uni.webp',exam:'photos/lc-exam.webp',courses:'',tutoring:'',about:'',join:''};
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const API='https://auasunpvtmavkmdzrftm.supabase.co/functions/v1/tutor-application-received',api=b=>fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Something went wrong. Please try again.');return j}),naira=n=>'₦'+Math.round(n).toLocaleString('en-NG');
 const addPhoto=(el,key,alt)=>{if(PHOTOS[key]&&el){el.classList.add('hasph');const i=new Image();i.src=PHOTOS[key];i.alt=alt;i.className=el.id==='joinAside'?'full':'photo';el.prepend(i)}};
@@ -971,8 +975,8 @@ const SHOW=[
 ['ex','exam','JAMB Preparation','UTME · CBT','Use of English and your three subjects in the real CBT format, with timed mocks.','#exams','exam','JAMB','rgba(8,117,209,.55)','30% 40%'],
 ['ex','exam','WAEC Preparation','SSCE · May/June','Past questions, marking-scheme tips and full practice papers for every core subject.','#exams','exam','WAEC','rgba(96,192,0,.5)','70% 50%'],
 ['ex','exam','NECO Preparation','SSCE · June/July','Focused revision and timed papers for the National Examinations Council.','#exams','exam','NECO','rgba(0,29,87,.55)','50% 70%']];
-const PG=[...progs.map(p=>({...p,img:PHOTOS[p.id],href:p.id==='exam'?'#exams':'#courses'})),{id:'tutor',n:'Private Tutoring',r:'Online or in person',s:'One-to-one lessons with verified tutors, booked by the hour.',img:'photos/hero-900.webp',href:'/tutors'}];
-$('#showGrid').innerHTML=PG.map(p=>`<a class="upc" href="${p.href}"${p.href==='#courses'?` data-prog="${p.id}"`:''}><img src="${esc(p.img)}" alt="${esc(p.n)}" loading="lazy" decoding="async" width="900" height="600"><small>${p.r}</small><h3>${p.n}</h3><p>${p.s}</p><em>${p.id==='tutor'?'Find a tutor':p.id==='exam'?'See exam packages':'View courses'} →</em></a>`).join('');
+const PG=[...progs.map(p=>({...p,img:PHOTOS[p.id],href:p.id==='exam'?'#exams':'#courses'})),{id:'tutor',n:'Private Tutoring',r:'Online or in person',s:'One-to-one lessons with verified tutors, booked by the hour.',img:'photos/hero.webp',href:'/tutors'}];
+$('#showGrid').innerHTML=PG.map((p,i)=>`<a class="upc" href="${p.href}"${p.href==='#courses'?` data-prog="${p.id}"`:''}><span class="upi"><img src="${esc(p.img)}" alt="${esc(p.n)}" loading="lazy" decoding="async" width="900" height="600"><b class="ubdg" style="background:${i%2?'#3A9A00':'#0A4FA3'}">${p.n}<i aria-hidden="true">→</i></b></span><small>${p.r}</small><h3>${p.n}</h3><p>${p.s}</p><em>${p.id==='tutor'?'Find a tutor':p.id==='exam'?'See exam packages':'View courses'} →</em></a>`).join('');
 if($('#progGrid'))$('#progGrid').innerHTML=progs.map(p=>`<a class="pcard" href="#courses" data-prog="${p.id}"><div class="pi" style="background:${p.bg}">${PHOTOS[p.id]?`<img src="${esc(PHOTOS[p.id])}" alt="${esc(p.n)} students" loading="lazy"><b class="bdg" style="background:${p.bg}">${p.big}</b>`:`<span>${p.big}</span>`}</div><div class="pb"><small>${p.r}</small><h3>${p.n}</h3><p>${p.s}</p><em>View courses →</em></div></a>`).join('');
 const C=[
 ['Mathematics','Primary 1–6','primary','Subject','Number work, fractions, measurement and problem solving for every primary class.','','12 ÷ 4'],
