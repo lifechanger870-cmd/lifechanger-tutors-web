@@ -1079,10 +1079,10 @@ $('#ctForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('#
  catch(err){st.style.color='#B42318';st.textContent=err.message}
  finally{b.disabled=false;b.textContent='Send message'}});
 
-let role='Student';const RL=[['Student','Learn & book'],['Parent','Follow a child'],['Tutor','Apply to teach']];
-function renderRoles(){$('#roles').innerHTML=RL.map(([r,s])=>`<button type="button" data-r="${r}" aria-pressed="${r===role}"><b>${r}</b>${s}</button>`).join('');$('#rLvlW').hidden=role!=='Student';$('#rBtn').textContent=role==='Tutor'?'Start tutor application':'Register as '+role.toLowerCase()}
+let role='Student';const RL=[['Student','Learn & book'],['Parent','Register my child'],['Tutor','Apply to teach']];
+function renderRoles(){$('#roles').innerHTML=RL.map(([r,s])=>`<button type="button" data-r="${r}" aria-pressed="${r===role}"><b>${r}</b>${s}</button>`).join('');$('#rLvlW').hidden=role!=='Student';$('#rBtn').textContent=role==='Tutor'?'Start tutor application':(role==='Parent'?'Register my child':'Register as '+role.toLowerCase())}
 $('#roles').addEventListener('click',e=>{const b=e.target.closest('button');if(b){role=b.dataset.r;renderRoles()}});renderRoles();
-$('#regForm').addEventListener('submit',e=>{e.preventDefault();location.href=role==='Tutor'?'/apply-tutor':'/register'});
+$('#regForm').addEventListener('submit',e=>{e.preventDefault();location.href=role==='Tutor'?'/apply-tutor':role==='Parent'?'/register?for=child':'/register'});
 function tab(reg){$('#tabReg').setAttribute('aria-selected',reg);$('#tabLog').setAttribute('aria-selected',!reg);$('#regForm').style.display=reg?'grid':'none';$('#logBox').style.display=reg?'none':'grid'}
 $('#tabReg').addEventListener('click',()=>tab(true));$('#tabLog').addEventListener('click',()=>tab(false));
 document.querySelectorAll('[data-tab=login]').forEach(a=>a.addEventListener('click',()=>setTimeout(()=>tab(false),0)));
