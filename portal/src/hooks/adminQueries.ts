@@ -235,3 +235,19 @@ export function useSetCourseInstructor() {
     onSuccess: done,
   })
 }
+
+// ───────────── certificates ─────────────
+export interface AdminCertificate { id: string; certificate_code: string; course_id: string; course_title: string; issued_at: string; revoked_at: string | null; revoke_reason: string | null; issued_by: string | null }
+export const useStudentCertificates = (userId: string | undefined) => useQuery({
+  queryKey: ['admin', 'certificates', userId], enabled: !!userId,
+  queryFn: () => unwrap<AdminCertificate[]>(supabase.from('certificates')
+    .select('id, certificate_code, course_id, course_title, issued_at, revoked_at, revoke_reason, issued_by').eq('user_id', userId!).order('issued_at', { ascending: false })),
+})
+export function useIssueCertificate() {
+  const done = useInvalidateAdmin()
+  return useMutation({ mutationFn: (v: { user: string; course: string }) => unwrap<string>(supabase.rpc('admin_issue_certificate', { _user: v.user, _course: v.course })), onSuccess: done })
+}
+export function useRevokeCertificate() {
+  const done = useInvalidateAdmin()
+  return useMutation({ mutationFn: (v: { code: string; revoke: boolean; reason?: string }) => unwrap(supabase.rpc('admin_revoke_certificate', { _code: v.code, _revoke: v.revoke, _reason: v.reason ?? null })), onSuccess: done })
+}

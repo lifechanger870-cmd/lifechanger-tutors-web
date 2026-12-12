@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, Plus } from 'lucide-react'
+import { ArrowLeft, Award, ExternalLink, Plus } from 'lucide-react'
 import { toast } from 'sonner'
-import { useAdminCourses, useGrantAccess, useIsSuperAdmin, useLookups, useSetRole, useUpdateAccess, useUserDetail } from '@/hooks/adminQueries'
+import { useAdminCourses, useGrantAccess, useIsSuperAdmin, useIssueCertificate, useLookups, useRevokeCertificate, useSetRole, useStudentCertificates, useUpdateAccess, useUserDetail, type AdminCertificate } from '@/hooks/adminQueries'
 import { useAuth } from '@/hooks/useAuth'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -165,6 +165,8 @@ export default function StudentDetail() {
         </CardBody></Card>
       </div>
 
+      <CertificatesCard userId={profile.id} />
+
       <Card><CardHeader title="Payments" /><CardBody>
         {payments.length === 0 ? <p className="text-sm text-ink-muted">No payments recorded.</p> : (
           <ul className="divide-y divide-line text-sm">{payments.map((p) => (
@@ -186,5 +188,58 @@ export default function StudentDetail() {
           <Button variant={confirm?.action === 'revoke' ? 'danger' : 'navy'} loading={update.isPending} onClick={() => confirm && act(confirm.ent, confirm.action)}>{confirm?.action === 'revoke' ? 'Revoke' : 'Suspend'}</Button></div>
       </Dialog>
     </div>
+  )
+}
+
+function CertificatesCard({ userId }: { userId: string }) {
+  const certs = useStudentCertificates(userId)
+  const courses = useAdminCourses()
+  const issue = useIssueCertificate()
+  const revoke = useRevokeCertificate()
+  const [issuing, setIssuing] = useState(false)
+  const [course, setCourse] = useState('')
+  const [revoking, setRevoking] = useState<AdminCertificate | null>(null)
+  const [reason, setReason] = useState('')
+  const list = certs.data ?? []
+  const have = new Set(list.filter((c) => !c.revoked_at).map((c) => c.course_id))
+  const choices = (courses.data ?? []).filter((c) => !have.has(c.id))
+  return (
+    <Card>
+      <CardHeader title="Certificates" action={<Button size="sm" variant="outline" onClick={() => { setCourse(''); setIssuing(true) }}><Award className="h-4 w-4" />Issue certificate</Button>} />
+      <CardBody>
+        {certs.isLoading ? <Skeleton className="h-12" /> : list.length === 0 ? (
+          <p className="text-sm text-ink-muted">No certificates yet. They are issued automatically when the student completes every lesson of a course and passes its tests.</p>
+        ) : (
+          <ul className="divide-y divide-line text-sm">{list.map((c) => (
+            <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
+              <span><b>{c.course_title}</b><span className="block text-xs text-ink-muted">ID <span className="font-mono">{c.certificate_code}</span> · {formatDate(c.issued_at)}{c.issued_by ? ' · issued by an admin' : ' · earned'}{c.revoked_at && c.revoke_reason ? ` · ${c.revoke_reason}` : ''}</span></span>
+              <span className="flex flex-wrap items-center gap-2">
+                {c.revoked_at ? <Badge tone="red">Revoked</Badge> : <Badge tone="green">Valid</Badge>}
+                <a href={`/certificate/${c.certificate_code}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-brand hover:underline">View <ExternalLink className="h-3.5 w-3.5" /></a>
+                {c.revoked_at
+                  ? <Button size="sm" variant="ghost" loading={revoke.isPending} onClick={() => revoke.mutate({ code: c.certificate_code, revoke: false }, { onSuccess: () => toast.success('Certificate restored'), onError: (e) => toast.error(errorMessage(e)) })}>Restore</Button>
+                  : <Button size="sm" variant="ghost" className="text-red-600" onClick={() => { setReason(''); setRevoking(c) }}>Revoke</Button>}
+              </span>
+            </li>))}</ul>
+        )}
+      </CardBody>
+      <Dialog open={issuing} onClose={() => setIssuing(false)} title="Issue a certificate">
+        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (!course) return
+          issue.mutate({ user: userId, course }, { onSuccess: (code) => { toast.success(`Certificate ${code} issued. The student has been emailed.`); setIssuing(false) }, onError: (err) => toast.error(errorMessage(err)) }) }}>
+          <p className="text-sm text-ink-muted">Use this when a student finished a course in another way (for example in class). Certificates for courses completed online are issued automatically.</p>
+          <Field label="Course"><Select required value={course} onChange={(e) => setCourse(e.target.value)}>
+            <option value="">Choose a course…</option>{choices.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}</Select></Field>
+          <div className="flex justify-end gap-3"><Button type="button" variant="outline" onClick={() => setIssuing(false)}>Cancel</Button><Button type="submit" loading={issue.isPending}>Issue certificate</Button></div>
+        </form>
+      </Dialog>
+      <Dialog open={!!revoking} onClose={() => setRevoking(null)} title="Revoke this certificate?">
+        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (!revoking) return
+          revoke.mutate({ code: revoking.certificate_code, revoke: true, reason }, { onSuccess: () => { toast.success('Certificate revoked'); setRevoking(null) }, onError: (err) => toast.error(errorMessage(err)) }) }}>
+          <p className="text-sm text-ink-muted">{revoking?.course_title}: anyone who checks ID <b className="font-mono">{revoking?.certificate_code}</b> will see it is no longer valid. You can restore it later.</p>
+          <Field label="Reason (optional, for your records)"><Input value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
+          <div className="flex justify-end gap-3"><Button type="button" variant="outline" onClick={() => setRevoking(null)}>Cancel</Button><Button type="submit" variant="danger" loading={revoke.isPending}>Revoke</Button></div>
+        </form>
+      </Dialog>
+    </Card>
   )
 }

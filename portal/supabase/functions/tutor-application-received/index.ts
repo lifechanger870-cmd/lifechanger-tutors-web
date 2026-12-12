@@ -383,6 +383,14 @@ function renderEmail(m: Outbox, site: string): { subject: string; html: string }
           ${forTutor ? btn('/tutor/sessions', 'Open my sessions') : btn('/student/bookings', 'Open my bookings')}`),
       }
     }
+    case 'certificate_issued': return {
+      subject: `🎓 Certificate earned: ${d.course}`,
+      html: layout(`Congratulations, ${first(d.student)}!`, `
+        <p style="line-height:1.6"><b>${esc(String(d.student))}</b> has completed <b>${esc(String(d.course))}</b> on LifeChanger Tutors and earned a certificate of completion.</p>
+        ${table(row('Course', d.course) + row('Awarded to', d.student) + row('Certificate ID', d.code) + row('Issued', d.when))}
+        <p style="line-height:1.6">Open the certificate to download it as a PDF or print it. Anyone, such as a school or a parent, can check it is genuine with the certificate ID at ${site ? `<a href="${site}/verify">${esc(site.replace(/^https?:\/\//, ''))}/verify</a>` : 'our website'}.</p>
+        ${btn('/certificate/' + encodeURIComponent(String(d.code)), 'View & download certificate')}`),
+    }
     case 'child_account_ready': return {
       subject: `${d.child}’s LifeChanger Tutors account is ready`,
       html: layout(`${first(d.child)}’s account is ready!`, `

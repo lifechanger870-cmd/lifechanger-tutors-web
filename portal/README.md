@@ -36,6 +36,7 @@ notifications and certificates — all protected by Row Level Security.
    - `supabase/migrations/20261211000016_booking_safeguards.sql`
    - `supabase/migrations/20261212000017_family_accounts.sql` — parents register children; each child logs in with a username
    - `supabase/migrations/20261212000018_lesson_reminders.sql` — reminders 24 hours and 1 hour before each lesson
+   - `supabase/migrations/20261212000019_certificates.sql` — certificates issued on completion, PDF download, public check at /verify
    - `supabase/seed.sql` — programmes, classes, subjects, the three plans, plus **demo** courses,
      lessons and a 10-question JAMB Maths practice test so you can try everything.
 4. Optional, development only: sign up a test student in the app, put its email into

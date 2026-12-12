@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { Award, Copy } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Award, Copy, Download } from 'lucide-react'
+import { buttonClass } from '@/components/ui/button'
 import { toast } from 'sonner'
 import { useCertificates } from '@/hooks/queries'
 import { Card } from '@/components/ui/card'
@@ -35,13 +37,16 @@ export default function Certificates() {
               </div>
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface px-4 py-3">
                 <span className="text-sm">Certificate ID <b className="font-mono">{c.certificate_code}</b></span>
-                <Button variant="outline" size="sm" onClick={() => copy(c.certificate_code)}><Copy className="h-4 w-4" />{copied === c.certificate_code ? 'Copied' : 'Copy ID'}</Button>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="outline" size="sm" onClick={() => copy(c.certificate_code)}><Copy className="h-4 w-4" />{copied === c.certificate_code ? 'Copied' : 'Copy ID'}</Button>
+                  <Link to={`/certificate/${c.certificate_code}`} className={buttonClass('primary', 'sm')}><Download className="h-4 w-4" />View &amp; download</Link>
+                </div>
               </div>
             </Card>
           ))}
         </div>
       )}
-      <p className="mt-6 text-sm text-ink-muted">These confirm completion of a LifeChanger Tutors course. They are not WAEC, NECO, JAMB or other examination-body certificates. PDF download and public verification arrive with the certificates phase.</p>
+      <p className="mt-6 text-sm text-ink-muted">These confirm completion of a LifeChanger Tutors course. They are not WAEC, NECO, JAMB or other examination-body certificates. Anyone can check a certificate is genuine by entering its ID at <Link to="/verify" className="font-semibold text-brand hover:underline">/verify</Link>.</p>
     </div>
   )
 }

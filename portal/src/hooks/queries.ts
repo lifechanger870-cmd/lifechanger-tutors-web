@@ -208,7 +208,7 @@ export function useCertificates() {
     queryKey: ['certificates', user?.id],
     enabled: !!user,
     queryFn: () => unwrap<Certificate[]>(
-      supabase.from('certificates').select('id, certificate_code, course_title, student_name, issued_at').eq('user_id', user!.id).order('issued_at', { ascending: false }),
+      supabase.from('certificates').select('id, certificate_code, course_title, student_name, issued_at').eq('user_id', user!.id).is('revoked_at', null).order('issued_at', { ascending: false }),
     ),
   })
 }

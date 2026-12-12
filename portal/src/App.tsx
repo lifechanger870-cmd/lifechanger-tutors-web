@@ -45,6 +45,7 @@ import TutorPublicProfile from '@/pages/student/TutorProfile'
 import { TutorDetail as AdminTutorDetail, TutorsList as AdminTutors } from '@/pages/admin/Tutors'
 import { ApplicationDetail as AdminApplicationDetail, ApplicationsList as AdminApplications } from '@/pages/admin/Applications'
 import ApplyTutor from '@/pages/public/ApplyTutor'
+import CertificatePage, { VerifyPage } from '@/pages/public/Certificate'
 import { PublicShell } from '@/components/PublicShell'
 import { ChangePasswordGate } from '@/components/ChangePasswordGate'
 import AdminTutorBookings from '@/pages/admin/TutorBookings'
@@ -167,6 +168,9 @@ export default function App() {
     <ChangePasswordGate>
     <Routes>
       <Route path="/apply-tutor" element={<ApplyTutor />} />
+      <Route path="/verify" element={<VerifyPage />} />
+      <Route path="/verify/:code" element={<CertificatePage />} />
+      <Route path="/certificate/:code" element={<CertificatePage />} />
       <Route path="/tutors" element={<PublicShell><FindTutor base="/tutors" /></PublicShell>} />
       <Route path="/tutors/:id" element={<PublicShell><TutorPublicProfile publicView /></PublicShell>} />
       <Route path="/" element={<HomeRedirect />} />

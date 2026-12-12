@@ -55,6 +55,18 @@
     {
       "source": "/tutors/:path*",
       "destination": "/app.html"
+    },
+    {
+      "source": "/verify",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/verify/:path*",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/certificate/:path*",
+      "destination": "/app.html"
     }
   ],
   "headers": [
