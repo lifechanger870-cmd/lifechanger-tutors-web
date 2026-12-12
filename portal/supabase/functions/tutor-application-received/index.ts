@@ -7,6 +7,8 @@
 //    changed at first login). Reject emails the reason.
 //
 // 4. {"action":"public_tutors"} → approved tutors for the public website (public fields only).
+// 6. {"action":"register_child", ...} → a parent registers a child: creates the child's own student login (username),
+//    emails the parent. {"action":"username_available", username} and {"action":"child_reset", username} (reset link to the parent).
 // 5. {"action":"contact", name, email, phone, topic, message} → website contact form: saved, academy emailed,
 //    visitor gets an acknowledgement.
 // 3. {"action":"outbox"}  → sends queued booking/payment emails (email_outbox). Called by the database (pg_net)
@@ -208,6 +210,66 @@ async function handleReceived(id: string) {
   }
 }
 
+// ───────────── children registered by a parent ─────────────
+const LEARNER_DOMAIN = 'learners.lifechangertutors.com'
+const USERNAME_RE = /^[a-z][a-z0-9._-]{2,29}$/
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+const svc = () => createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
+const clean = (v: unknown, max = 120) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
+
+async function usernameTaken(username: string) {
+  const { data, error } = await svc().from('profiles').select('id').ilike('username', username).limit(1)
+  if (error) throw new Error(error.message)
+  return (data ?? []).length > 0
+}
+
+async function registerChild(i: Record<string, unknown>) {
+  const parent_name = clean(i.parent_name), parent_email = clean(i.parent_email, 200).toLowerCase(), parent_phone = clean(i.parent_phone, 30)
+  const relationship = clean(i.relationship, 30), child = clean(i.child_name), level = clean(i.level, 40), class_name = clean(i.class_name, 40)
+  const username = clean(i.username, 30).toLowerCase(), password = String(i.password ?? '')
+  if (!parent_name || !child) return json({ error: 'Enter your name and your child’s name.' }, 400)
+  if (!EMAIL_RE.test(parent_email) || parent_email.endsWith('@' + LEARNER_DOMAIN)) return json({ error: 'Enter a valid email address for the parent.' }, 400)
+  if (!/^[+0-9 ()-]{7,20}$/.test(parent_phone)) return json({ error: 'Enter a valid phone number for the parent.' }, 400)
+  if (!USERNAME_RE.test(username)) return json({ error: 'The username must start with a letter and use 3–30 letters, numbers, dots, dashes or underscores.' }, 400)
+  if (password.length < 8) return json({ error: 'Use at least 8 characters for the password.' }, 400)
+  const db = svc()
+  const { count } = await db.from('profiles').select('id', { count: 'exact', head: true }).ilike('parent_email', parent_email)
+  if ((count ?? 0) >= 10) return json({ error: 'This email already has 10 children registered. Please contact the academy to add more.' }, 400)
+  if (await usernameTaken(username)) return json({ error: 'That username is taken. Try another one.', field: 'username' }, 409)
+  const { data: created, error } = await db.auth.admin.createUser({
+    email: `${username}@${LEARNER_DOMAIN}`, password, email_confirm: true,
+    user_metadata: { role: 'student', full_name: child, education_level: level || null, class_name: class_name || null,
+      username, parent_name, parent_email, parent_phone, parent_relationship: relationship || null },
+  })
+  if (error) {
+    if (/already|registered|exists/i.test(error.message)) return json({ error: 'That username is taken. Try another one.', field: 'username' }, 409)
+    console.error('register_child: createUser failed', error.message)
+    return json({ error: 'We couldn’t create the account just now. Please try again.' }, 500)
+  }
+  await db.from('email_outbox').insert({ to_email: parent_email, to_name: parent_name, template: 'child_account_ready',
+    data: { parent: parent_name, child, class_name, username }, dedupe_key: `child_ready:${created.user!.id}` })
+  try { await processOutbox() } catch (e) { console.error('register_child: email later', (e as Error).message) }
+  return json({ ok: true, login_email: `${username}@${LEARNER_DOMAIN}`, username })
+}
+
+async function childReset(i: Record<string, unknown>) {
+  const username = clean(i.username, 30).toLowerCase()
+  if (!USERNAME_RE.test(username)) return json({ ok: true })
+  const db = svc()
+  const { data: p } = await db.from('profiles').select('full_name,parent_name,parent_email').ilike('username', username).maybeSingle()
+  if (!p?.parent_email) return json({ ok: true })   // same answer either way: never reveal which usernames exist
+  const site = (Deno.env.get('SITE_URL') ?? '').replace(/\/$/, '')
+  const { data, error } = await db.auth.admin.generateLink({ type: 'recovery', email: `${username}@${LEARNER_DOMAIN}`, options: { redirectTo: `${site}/student/settings` } })
+  if (error || !data?.properties?.action_link) { console.error('child_reset: link failed', error?.message); return json({ ok: true }) }
+  const child = esc(String(p.full_name || username))
+  await sendEmail({ email: p.parent_email, name: p.parent_name ?? undefined }, `Reset ${p.full_name || username}’s password — LifeChanger Tutors`,
+    layout(`Reset ${child}’s password`, `
+      <p style="line-height:1.6">Someone asked to reset the password for <b>${child}</b> (username <b>${esc(username)}</b>). If that was you, tap the button and choose a new password. The link works once and expires in an hour.</p>
+      <p><a href="${data.properties.action_link}" style="display:inline-block;background:#60C000;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:bold">Choose a new password</a></p>
+      <p style="line-height:1.6;color:#4A5B7A">If you didn’t ask for this, you can ignore this email; the password stays the same.</p>`))
+  return json({ ok: true })
+}
+
 const naira = (kobo: number) => '₦' + (Number(kobo) / 100).toLocaleString('en-NG', { maximumFractionDigits: 2 })
 type Outbox = { id: string; to_email: string; to_name: string | null; template: string; data: Record<string, any> }
 
@@ -300,6 +362,15 @@ function renderEmail(m: Outbox, site: string): { subject: string; html: string }
         <p style="line-height:1.6;white-space:pre-line;background:#F3F7FA;padding:14px;border-radius:12px;color:#4A5B7A">${esc(String(d.message))}</p>
         ${btn('/tutors', 'Browse our tutors')}`),
     }
+    case 'child_account_ready': return {
+      subject: `${d.child}’s LifeChanger Tutors account is ready`,
+      html: layout(`${first(d.child)}’s account is ready!`, `
+        <p style="line-height:1.6">Hello ${first(d.parent)}, thank you for registering <b>${esc(String(d.child))}</b> on LifeChanger Tutors. ${first(d.child)} has their own student portal for lessons, CBT practice, tutors and payments.</p>
+        ${table(row('Student', d.child) + row('Class', d.class_name) + row('Username', d.username) + row('Password', 'The one you chose when registering'))}
+        <p style="line-height:1.6">To learn, open the login page on your phone, type the <b>username</b> (no email needed) and the password, then hand the phone to ${first(d.child)}. You can log in the same way at any time to see their lessons, results and payments.</p>
+        <p style="line-height:1.6">All emails about ${first(d.child)}’s account — receipts, lessons and password resets — come to this email address.</p>
+        ${btn('/login', 'Log in as ' + String(d.username))}`),
+    }
     default: throw new Error(`Unknown email template ${m.template}`)
   }
 }
@@ -352,6 +423,18 @@ Deno.serve(async (req) => {
     if (error) return json({ error: error.message }, 400)
     try { await processOutbox() } catch (e) { console.error('contact: send later', (e as Error).message) }
     return json({ ok: true })
+  }
+  if (action === 'register_child') {
+    if ((input as { website?: string }).website) return json({ ok: true })   // hidden field: filled in by bots only
+    try { return await registerChild(input as Record<string, unknown>) } catch (e) { console.error('register_child error', (e as Error).message); return json({ error: 'We couldn’t create the account just now. Please try again.' }, 500) }
+  }
+  if (action === 'username_available') {
+    const u = clean((input as { username?: string }).username, 30).toLowerCase()
+    if (!USERNAME_RE.test(u)) return json({ available: false, reason: 'format' })
+    try { return json({ available: !(await usernameTaken(u)) }) } catch (e) { return json({ error: (e as Error).message }, 500) }
+  }
+  if (action === 'child_reset') {
+    try { return await childReset(input as Record<string, unknown>) } catch (e) { console.error('child_reset error', (e as Error).message); return json({ ok: true }) }
   }
   if (action === 'outbox') {
     try { return json({ ok: true, ...(await processOutbox()) }) } catch (e) { console.error('outbox error', (e as Error).message); return json({ error: (e as Error).message }, 500) }

@@ -115,12 +115,18 @@ Deno.serve(async (req) => {
         return json({ paid_with_credit: true, reference: t.reference, credit_kobo: t.credit_kobo, description: t.description })
       }
       const site = (Deno.env.get('SITE_URL') ?? new URL(req.headers.get('origin') ?? 'https://lifechangertutors.com').origin).replace(/\/$/, '')
+      // a child's login address is not a real mailbox: Paystack's receipt goes to the parent's email instead
+      let payEmail = t.email
+      if (/@learners\.lifechangertutors\.com$/i.test(payEmail)) {
+        const { data: real } = await db().rpc('_contact_email', { _email: payEmail })
+        if (typeof real === 'string' && real) payEmail = real
+      }
       const data = await paystack('/transaction/initialize', {
         method: 'POST',
         body: JSON.stringify({
-          email: t.email, amount: t.amount_kobo, currency: 'NGN', reference: t.reference,
+          email: payEmail, amount: t.amount_kobo, currency: 'NGN', reference: t.reference,
           callback_url: `${site}/student/payment`,
-          metadata: { kind: input.kind, item_id: input.id, user_id: user.id, description: t.description,
+          metadata: { kind: input.kind, item_id: input.id, user_id: user.id, description: t.description, student_login: t.email,
             credit_kobo: t.credit_kobo,
             custom_fields: [{ display_name: 'Payment for', variable_name: 'payment_for', value: t.description }] },
         }),

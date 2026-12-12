@@ -7,6 +7,7 @@ import { useProfile, useUpdateProfile } from '@/hooks/queries'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Field, Input, Select, PasswordInput } from '@/components/ui/input'
+import { usernameOf } from '@/lib/learners'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ErrorState, PageHeader } from '@/components/States'
 import { cn, errorMessage, initials } from '@/lib/utils'
@@ -48,7 +49,7 @@ function SecurityCard() {
   return (
     <Card className="space-y-5 p-6">
       <h2 className="font-display text-lg font-bold">Account and security</h2>
-      <p className="text-sm text-ink-muted">Signed in as <b className="text-navy">{user?.email}</b>. To change your email address, contact the academy.</p>
+      <p className="text-sm text-ink-muted">Signed in as <b className="text-navy">{usernameOf(user?.email) ?? user?.email}</b>.{usernameOf(user?.email) ? ' This is your username. Password reset emails go to your parent.' : ' To change your email address, contact the academy.'}</p>
       <form onSubmit={change} className="flex flex-wrap items-end gap-3">
         <div className="min-w-[240px] flex-1"><Field label="New password"><PasswordInput autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></Field></div>
         <Button type="submit" variant="navy" loading={busy}>Change password</Button>
@@ -114,7 +115,7 @@ export default function Profile({ settings = false }: { settings?: boolean }) {
         <form onSubmit={save} className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Full name"><Input value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} autoComplete="name" required /></Field>
-            <Field label="Email"><Input value={user?.email ?? ''} disabled /></Field>
+            {usernameOf(user?.email) ? <Field label="Username"><Input value={usernameOf(user?.email)!} disabled /></Field> : <Field label="Email"><Input value={user?.email ?? ''} disabled /></Field>}
             <Field label="Phone"><Input type="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} autoComplete="tel" /></Field>
             <Field label="School"><Input value={f.school} onChange={(e) => setF({ ...f, school: e.target.value })} placeholder="e.g. Government Secondary School, Jos" /></Field>
             <Field label="Education level">

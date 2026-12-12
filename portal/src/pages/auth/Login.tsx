@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { Button } from '@/components/ui/button'
 import { Field, Input, PasswordInput } from '@/components/ui/input'
 import { AuthShell } from './AuthShell'
+import { familyCall, loginEmail } from '@/lib/learners'
 
 export default function Login() {
   const { user } = useAuth()
@@ -25,25 +26,34 @@ export default function Login() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setBusy(true); setError(null)
+    const id = email.trim()
+    if (!id) { setBusy(false); setError('Enter your email or username.'); return }
     if (mode === 'reset') {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/student/settings` })
+      if (!id.includes('@')) {
+        // a child's account: the reset link goes to the parent's email
+        try { await familyCall({ action: 'child_reset', username: id }) } catch { /* same message either way */ }
+        setBusy(false)
+        toast.success('If that username exists, we’ve emailed a reset link to the parent’s email address.'); setMode('login')
+        return
+      }
+      const { error } = await supabase.auth.resetPasswordForEmail(id, { redirectTo: `${window.location.origin}/student/settings` })
       setBusy(false)
       if (error) setError(authErrorMessage(error.message))
       else { toast.success('Check your email for a link to reset your password.'); setMode('login') }
       return
     }
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
+    const { error } = await supabase.auth.signInWithPassword({ email: loginEmail(id), password })
     setBusy(false)
-    if (error) setError(error.message === 'Invalid login credentials' ? 'That email and password don’t match an account.' : authErrorMessage(error.message))
+    if (error) setError(error.message === 'Invalid login credentials' ? (id.includes('@') ? 'That email and password don’t match an account.' : 'That username and password don’t match an account.') : authErrorMessage(error.message))
     else navigate(from, { replace: true })
   }
 
   return (
     <AuthShell>
       <h1 className="font-display text-3xl font-extrabold text-navy">{mode === 'login' ? 'Welcome back' : 'Reset your password'}</h1>
-      <p className="mt-2 text-ink-muted">{mode === 'login' ? 'Log in to continue learning.' : 'We’ll email you a link to choose a new password.'}</p>
+      <p className="mt-2 text-ink-muted">{mode === 'login' ? 'Log in to continue learning.' : 'We’ll email a link to choose a new password. For a child’s account, type the username: the link goes to the parent.'}</p>
       <form onSubmit={onSubmit} className="mt-8 space-y-4" noValidate>
-        <Field label="Email"><Input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+        <Field label="Email or username" hint={mode === 'login' ? 'Children registered by a parent use their username.' : undefined}><Input type="text" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         {mode === 'login' && (
           <Field label="Password"><PasswordInput autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
         )}

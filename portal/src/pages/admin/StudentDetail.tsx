@@ -105,7 +105,10 @@ export default function StudentDetail() {
       <Card className="flex flex-wrap items-start justify-between gap-4 p-6">
         <div>
           <h1 className="font-display text-2xl font-extrabold">{profile.full_name || '(no name)'}</h1>
-          <p className="text-ink-muted">{profile.email}{profile.phone ? ` · ${profile.phone}` : ''}</p>
+          <p className="text-ink-muted">{profile.username ? <>Username <b className="text-navy">{profile.username}</b></> : profile.email}{profile.phone ? ` · ${profile.phone}` : ''}</p>
+          {profile.parent_email && (
+            <p className="mt-1 text-sm text-ink-muted">Registered by {profile.parent_relationship ? profile.parent_relationship.toLowerCase() + ' ' : ''}<b className="text-navy">{profile.parent_name}</b> · {profile.parent_email}{profile.parent_phone ? ` · ${profile.parent_phone}` : ''}</p>
+          )}
           <p className="mt-1 text-sm text-ink-muted">{[profile.class_name, profile.education_level, profile.school].filter(Boolean).join(' · ') || 'No class set'} · joined {formatDate(profile.created_at)}</p>
           <div className="mt-3 flex flex-wrap gap-1">{roles.map((r) => <Badge key={r} tone={r === 'admin' ? 'navy' : 'blue'}>{r}</Badge>)}</div>
         </div>

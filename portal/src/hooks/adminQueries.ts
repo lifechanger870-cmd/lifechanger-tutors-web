@@ -24,7 +24,7 @@ export interface AdminUser {
   roles: AppRole[]; created_at: string; active_access: number; last_active: string | null; total_count: number
 }
 export interface UserDetail {
-  profile: { id: string; full_name: string; email: string | null; phone: string | null; school: string | null; education_level: string | null; class_name: string | null; created_at: string } | null
+  profile: { id: string; full_name: string; email: string | null; phone: string | null; school: string | null; education_level: string | null; class_name: string | null; created_at: string; username?: string | null; parent_name?: string | null; parent_email?: string | null; parent_phone?: string | null; parent_relationship?: string | null } | null
   roles: AppRole[]
   entitlements: { id: string; label: string; scope: string; course_title: string | null; starts_at: string; expires_at: string | null; status: 'active' | 'suspended' | 'revoked'; created_at: string; granted_by_admin: boolean }[]
   payments: { id: string; reference: string; amount_kobo: number; status: string; channel: string | null; purpose: string; paid_at: string | null; created_at: string }[]

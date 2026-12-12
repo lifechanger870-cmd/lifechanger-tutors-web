@@ -42,7 +42,7 @@ export default function AdminOverview() {
           <Kpi icon={BookOpen} label="Published courses" value={d.courses_published} note={`${d.courses_draft} drafts · ${d.lessons} lessons`} />
           <Kpi icon={MonitorPlay} label="CBT tests taken" value={d.cbt_attempts} note={d.cbt_avg_score !== null ? `Average score ${d.cbt_avg_score}%` : `${d.exams_published} tests published`} />
           <Kpi icon={CalendarClock} label="Upcoming tutor sessions" value={d.bookings_upcoming} note={`${d.bookings_completed} completed`} />
-          <Kpi icon={GraduationCap} label="Parents · Tutors" value={`${d.parents} · ${d.tutors}`} note={`${d.certificates} certificates issued`} />
+          <Kpi icon={GraduationCap} label="Tutors" value={d.tutors} note={`${d.certificates} certificates issued`} />
         </div>
       )}
 

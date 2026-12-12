@@ -33,7 +33,7 @@ export default function Students() {
           <Input className="pl-9" placeholder="Search by name, email or phone" value={text} onChange={(e) => setText(e.target.value)} />
         </label>
         <Select aria-label="Role" className="w-48" value={role} onChange={(e) => { setRole(e.target.value as AppRole | ''); setPage(0) }}>
-          <option value="">Everyone</option><option value="student">Students</option><option value="parent">Parents</option><option value="tutor">Tutors</option><option value="admin">Admins</option>
+          <option value="">Everyone</option><option value="student">Students</option><option value="tutor">Tutors</option><option value="admin">Admins</option>
         </Select>
       </Card>
       {q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : q.isLoading ? <Skeleton className="h-96" /> : rows.length === 0 ? (
