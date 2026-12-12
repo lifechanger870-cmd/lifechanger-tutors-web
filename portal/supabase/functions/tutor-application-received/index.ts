@@ -362,6 +362,27 @@ function renderEmail(m: Outbox, site: string): { subject: string; html: string }
         <p style="line-height:1.6;white-space:pre-line;background:#F3F7FA;padding:14px;border-radius:12px;color:#4A5B7A">${esc(String(d.message))}</p>
         ${btn('/tutors', 'Browse our tutors')}`),
     }
+    case 'lesson_reminder': {
+      const soon = d.window === '1h'
+      const forTutor = d.to === 'tutor'
+      const other = forTutor ? String(d.student) : String(d.tutor)
+      const online = d.mode === 'online'
+      const where = online
+        ? (d.meeting_link
+            ? `<p><a href="${esc(String(d.meeting_link))}" style="display:inline-block;background:#0875D1;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:bold">Join the online lesson</a></p><p style="line-height:1.6;color:#4A5B7A;font-size:13px">Meeting link: ${esc(String(d.meeting_link))}</p>`
+            : forTutor
+              ? `<p style="line-height:1.6;background:#FFF4E5;padding:12px 14px;border-radius:12px"><b>Please add the meeting link now</b> in your dashboard so your student can join.</p>`
+              : `<p style="line-height:1.6">Your tutor will add the meeting link before the lesson. You’ll find it in <b>My Bookings</b>.</p>`)
+        : `<p style="line-height:1.6">This is an <b>in-person</b> lesson${d.location ? ` at <b>${esc(String(d.location))}</b>` : ''}. Please arrive a few minutes early.</p>`
+      return {
+        subject: soon ? `Starting in 1 hour: ${d.subject} with ${other}` : `Reminder: ${d.subject} with ${other} — ${d.when}`,
+        html: layout(soon ? `Your lesson starts in 1 hour` : `Your lesson is tomorrow, ${first(forTutor ? d.tutor : d.student)}`, `
+          <p style="line-height:1.6">${soon ? 'Get ready:' : 'A quick reminder:'} your <b>${esc(String(d.subject))}</b> lesson with <b>${esc(other)}</b> is ${soon ? 'about to start' : 'coming up'}.</p>
+          ${table(row('Subject', d.subject + (d.level ? ' · ' + d.level : '')) + row('When', d.when) + row('Length', `${d.hours} hour${Number(d.hours) === 1 ? '' : 's'}`) + row('Lesson type', online ? 'Online' : 'In person') + row(forTutor ? 'Student' : 'Tutor', other) + row('Booking code', d.code))}
+          ${where}
+          ${forTutor ? btn('/tutor/sessions', 'Open my sessions') : btn('/student/bookings', 'Open my bookings')}`),
+      }
+    }
     case 'child_account_ready': return {
       subject: `${d.child}’s LifeChanger Tutors account is ready`,
       html: layout(`${first(d.child)}’s account is ready!`, `

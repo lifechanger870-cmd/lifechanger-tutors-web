@@ -38,7 +38,10 @@ export const useMyCredit = (enabled = true) => useQuery({ queryKey: ['my-credit'
 } })
 
 /** Expire overdue lesson requests and send reminders (also runs on a schedule when available). Never throws. */
-export function runBookingDeadlines() { supabase.rpc('run_booking_deadlines').then(() => undefined, () => undefined) }
+export function runBookingDeadlines() {
+  supabase.rpc('run_booking_deadlines').then(() => undefined, () => undefined)
+  supabase.rpc('run_lesson_reminders').then(() => undefined, () => undefined)
+}
 export function useVerifyPayment(reference: string | null) {
   const qc = useQueryClient()
   return useQuery({
