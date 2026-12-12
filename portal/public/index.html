@@ -876,7 +876,7 @@ dialog::backdrop{background:rgba(14,23,38,.5);backdrop-filter:blur(4px)}
 <section class="ph"><div class="in"><span class="eyebrow">Contact</span><h1>We'd love to hear from you.</h1><p>Questions about courses, exam packages, tutors or payments? Send a message and we'll get back to you.</p></div></section>
 <section class="band" style="padding-top:0"><div class="in split">
 <form class="card" id="ctForm" style="padding:32px;display:grid;gap:16px">
-<input id="ctW" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+<input id="ctW" type="checkbox" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
 <div class="row"><label class="f">Your name<input id="ctN" required autocomplete="name"></label><label class="f">Email<input id="ctE" type="email" required autocomplete="email"></label></div>
 <label class="f">Phone (optional)<input id="ctP" type="tel" autocomplete="tel"></label>
 <label class="f">I'm asking about<select id="ctT"><option>Online courses</option><option>Exam preparation</option><option>Booking a tutor</option><option>Becoming a tutor</option><option>Payments</option><option>Something else</option></select></label>
@@ -1074,7 +1074,7 @@ api({action:'public_tutors'}).then(j=>{T=j.tutors||[];renderHomeTutors();renderT
 
 document.addEventListener('click',e=>{const a=e.target.closest('[data-topic]');if(!a)return;setTimeout(()=>{const t=$('#ctT'),m=$('#ctM');if(t)t.value=a.dataset.topic;if(m&&!m.value)m.value=a.dataset.msg||''},50)});
 $('#ctForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('#ctBtn'),st=$('#ctStatus');b.disabled=true;b.textContent='Sending…';st.textContent='';st.style.color='';
- try{await api({action:'contact',name:$('#ctN').value,email:$('#ctE').value,phone:$('#ctP').value,topic:$('#ctT').value,message:$('#ctM').value,website:$('#ctW').value});
+ try{await api({action:'contact',name:$('#ctN').value,email:$('#ctE').value,phone:$('#ctP').value,topic:$('#ctT').value,message:$('#ctM').value,website:$('#ctW').checked?'1':''});
   $('#ctForm').reset();st.style.color='var(--gt)';st.textContent='Thank you! Your message has been sent. We’ve emailed you a confirmation and will get back to you very soon.'}
  catch(err){st.style.color='#B42318';st.textContent=err.message}
  finally{b.disabled=false;b.textContent='Send message'}});
