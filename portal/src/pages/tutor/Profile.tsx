@@ -14,7 +14,7 @@ import { errorMessage, formatDate, naira } from '@/lib/utils'
 export function TutorProfile() {
   return (
     <div>
-      <PageHeader title="My Profile & Subjects" subtitle="What students see when they find you. Changes show straight away." />
+      <PageHeader title="My Profile & Subjects" subtitle="What students see when they find you." />
       <ApplicationForm submitLabel="Save profile" />
     </div>
   )

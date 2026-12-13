@@ -39,6 +39,7 @@ notifications and certificates — all protected by Row Level Security.
    - `supabase/migrations/20261212000019_certificates.sql` — certificates issued on completion, PDF download, public check at /verify
    - `supabase/migrations/20261213000020_golive_hardening.sql` — only signed-in users can nudge scheduled jobs
    - `supabase/migrations/20261213000021_website_content.sql` — Admin → Website Content: exams, packages, testimonials, announcements, FAQ (tables `site_*`, editable in Supabase too)
+   - `supabase/migrations/20261213000022_tutor_listing.sql` — admin “Show on website” switch; tutors’ name/photo/bio changes wait for approval
    - `supabase/seed.sql` — programmes, classes, subjects, the three plans, plus **demo** courses,
      lessons and a 10-question JAMB Maths practice test so you can try everything.
 4. Optional, development only: sign up a test student in the app, put its email into

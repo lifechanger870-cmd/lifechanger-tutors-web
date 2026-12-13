@@ -1,8 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, FileText, Search, UserCheck } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff, FileText, Globe, Search, UserCheck } from 'lucide-react'
 import { toast } from 'sonner'
-import { DOC_KINDS, TUTOR_STATUS, WEEKDAYS, clock, documentUrl, useAdminTutor, useAdminTutors, useHideReview, useRemovalCheck, useRemoveTutor, useSetTutorStatus, useVerifyBank, type TutorStatus } from '@/hooks/marketQueries'
+import { DOC_KINDS, TUTOR_STATUS, WEEKDAYS, clock, documentUrl, useAdminTutor, useAdminTutors, useHideReview, useRemovalCheck, useRemoveTutor, useReviewTutorChanges, useSetTutorListed, useSetTutorStatus, useVerifyBank, type MyTutorProfile, type TutorStatus } from '@/hooks/marketQueries'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -39,7 +39,7 @@ export function TutorsList() {
       ) : (
         <Card className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="bg-surface text-xs uppercase tracking-wide text-ink-muted"><tr><th className="px-5 py-3">Tutor</th><th className="px-3">Subjects</th><th className="px-3">Teaches</th><th className="px-3">CV</th><th className="px-3">Documents</th><th className="px-3">Status</th><th className="px-5">Applied</th></tr></thead>
+            <thead className="bg-surface text-xs uppercase tracking-wide text-ink-muted"><tr><th className="px-5 py-3">Tutor</th><th className="px-3">Subjects</th><th className="px-3">Teaches</th><th className="px-3">CV</th><th className="px-3">Documents</th><th className="px-3">Status</th><th className="px-3">Website</th><th className="px-5">Applied</th></tr></thead>
             <tbody className="divide-y divide-line">
               {rows.map((t) => (
                 <tr key={t.user_id} className="hover:bg-surface/60">
@@ -49,6 +49,7 @@ export function TutorsList() {
                   <td className="px-3">{t.has_cv ? <Badge tone="green">Uploaded</Badge> : <Badge tone="amber">Missing</Badge>}</td>
                   <td className="px-3">{t.documents ? `${t.documents} file${t.documents > 1 ? 's' : ''}` : <span className="text-amber-700">None</span>}</td>
                   <td className="px-3"><Badge tone={TUTOR_STATUS[t.status].tone}>{TUTOR_STATUS[t.status].label}</Badge></td>
+                  <td className="px-3"><div className="flex flex-col items-start gap-1">{t.status === 'approved' && (t.is_listed ? <Badge tone="green">On website</Badge> : <Badge tone="grey">Hidden</Badge>)}{t.has_pending_changes && <Badge tone="amber">Changes to review</Badge>}</div></td>
                   <td className="whitespace-nowrap px-5 text-ink-muted">{formatDate(t.created_at)}</td>
                 </tr>
               ))}
@@ -61,7 +62,7 @@ export function TutorsList() {
 }
 
 const ACTIONS: { status: TutorStatus; label: string; variant: 'primary' | 'outline' | 'danger' | 'navy'; needsNote?: boolean; help: string }[] = [
-  { status: 'approved', label: 'Approve', variant: 'primary', help: 'They appear in Find a Tutor and get the tutor dashboard.' },
+  { status: 'approved', label: 'Approve', variant: 'primary', help: 'They get the tutor dashboard to finish their profile and availability. They appear on the website once you switch on “Show on website”.' },
   { status: 'under_review', label: 'Mark under review', variant: 'outline', help: 'Lets them know you’re checking their documents.' },
   { status: 'rejected', label: 'Ask for changes', variant: 'outline', needsNote: true, help: 'They can update the application and resubmit. Say what needs fixing.' },
   { status: 'suspended', label: 'Suspend', variant: 'danger', needsNote: true, help: 'Hidden from students and locked out of the tutor dashboard. Existing bookings stay — cancel them in Bookings if needed.' },
@@ -109,6 +110,8 @@ export function TutorDetail() {
           <Button variant="ghost" className="text-red-700" onClick={() => { setRemoving(true); setReason(''); setSettled(false) }}>Remove tutor</Button>
         </div>
       </Card>
+
+      <WebsiteCard p={p} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card><CardHeader title="Teaching" /><CardBody className="space-y-3 text-sm">
@@ -191,5 +194,63 @@ export function TutorDetail() {
         })()}
       </Dialog>
     </div>
+  )
+}
+
+/** Whether the tutor shows on the public website, and changes to name, photo or bio waiting for approval. */
+function WebsiteCard({ p }: { p: MyTutorProfile }) {
+  const listed = useSetTutorListed()
+  const review = useReviewTutorChanges()
+  const [rejecting, setRejecting] = useState(false)
+  const [note, setNote] = useState('')
+  const w = p.pending_changes
+  const toggle = (on: boolean) => listed.mutate({ id: p.user_id, listed: on }, {
+    onSuccess: () => toast.success(on ? `${p.full_name} is now on the website` : `${p.full_name} is hidden from the website`), onError: (e) => toast.error(errorMessage(e)) })
+  const decide = (approve: boolean) => review.mutate({ id: p.user_id, approve, note }, {
+    onSuccess: () => { toast.success(approve ? 'Changes approved: the website shows them now' : 'Changes not accepted. The tutor has been told why.'); setRejecting(false); setNote('') },
+    onError: (e) => toast.error(errorMessage(e)) })
+  const row = (label: string, before: ReactNode, after: ReactNode) => (
+    <div className="grid gap-2 sm:grid-cols-[110px_1fr_1fr]">
+      <span className="text-sm font-semibold text-ink-muted">{label}</span>
+      <div className="rounded-xl bg-surface p-3 text-sm"><span className="mb-1 block text-xs font-semibold uppercase text-ink-muted">Now on website</span>{before}</div>
+      <div className="rounded-xl bg-amber-50 p-3 text-sm"><span className="mb-1 block text-xs font-semibold uppercase text-amber-800">Waiting</span>{after}</div>
+    </div>
+  )
+  const photo = (u: string | null | undefined) => u ? <img src={u} alt="" className="h-20 w-20 rounded-full object-cover" /> : <span className="text-ink-muted">No photo</span>
+  return (
+    <Card>
+      <CardHeader title="Website" action={p.status === 'approved' ? (p.is_listed
+        ? <Button variant="outline" size="sm" loading={listed.isPending} onClick={() => toggle(false)}><EyeOff className="h-4 w-4" />Hide from website</Button>
+        : <Button size="sm" loading={listed.isPending} onClick={() => toggle(true)}><Eye className="h-4 w-4" />Show on website</Button>) : undefined} />
+      <CardBody className="space-y-4">
+        <p className="flex items-center gap-2 text-sm">
+          <Globe className="h-4 w-4 text-brand" aria-hidden />
+          {p.status !== 'approved' ? <span className="text-ink-muted">Approve this tutor first. You can then show them on the website.</span>
+            : p.is_listed ? <span><b className="text-leaf-700">On the website</b>: students can find and book {p.full_name.split(' ')[0]}.</span>
+            : <span><b>Hidden.</b> Not shown in Find a Tutor and can’t be booked. Check their photo, bio, subjects and availability, then click <b>Show on website</b>.</span>}
+        </p>
+        {w && (
+          <div className="space-y-3 rounded-2xl border border-amber-200 p-4">
+            <p className="font-semibold text-navy">Changes waiting for your approval{p.pending_since ? <span className="font-normal text-ink-muted"> · since {formatDate(p.pending_since)}</span> : null}</p>
+            {'full_name' in w && row('Name', p.full_name, w.full_name)}
+            {'photo_url' in w && row('Photo', photo(p.photo_url), photo(w.photo_url))}
+            {'bio' in w && row('Bio', <span className="whitespace-pre-line">{p.bio || '—'}</span>, <span className="whitespace-pre-line">{w.bio || '—'}</span>)}
+            <p className="text-xs text-ink-muted">Check for phone numbers, emails or social handles in the bio. Students should book through the website.</p>
+            <div className="flex flex-wrap gap-2">
+              <Button loading={review.isPending && !rejecting} onClick={() => decide(true)}>Approve changes</Button>
+              <Button variant="outline" onClick={() => { setNote(''); setRejecting(true) }}>Don’t accept</Button>
+            </div>
+          </div>
+        )}
+        {!w && p.changes_note && <p className="text-sm text-ink-muted">Last changes not accepted: “{p.changes_note}”</p>}
+      </CardBody>
+      <Dialog open={rejecting} onClose={() => setRejecting(false)} title="Don’t accept these changes?">
+        <form onSubmit={(e) => { e.preventDefault(); decide(false) }} className="space-y-4">
+          <p className="text-sm text-ink-muted">The website keeps the current name, photo and bio. Tell the tutor what to fix so they can try again.</p>
+          <Field label="Message to the tutor"><Textarea required rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Please use a clear photo of your face and remove your phone number from the bio." /></Field>
+          <div className="flex justify-end gap-3"><Button type="button" variant="outline" onClick={() => setRejecting(false)}>Cancel</Button><Button type="submit" variant="danger" loading={review.isPending}>Send and keep current version</Button></div>
+        </form>
+      </Dialog>
+    </Card>
   )
 }

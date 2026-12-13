@@ -149,7 +149,7 @@ export function ApplicationDetail() {
       <Dialog open={!!action} onClose={() => setAction(null)} title={action === 'approve' ? `Approve ${a.full_name}?` : `Decline ${a.full_name}?`}>
         <form onSubmit={submit} className="space-y-4">
           {action === 'approve' ? (
-            <p className="text-ink-muted">This creates their tutor login with <b>{a.email}</b> and a temporary password, lists them in Find a Tutor, and emails them “Congratulations” with the login details. They’ll choose their own password the first time they log in.</p>
+            <p className="text-ink-muted">This creates their tutor login with <b>{a.email}</b> and a temporary password (they appear in Find a Tutor once you switch on “Show on website” on their tutor page), and emails them “Congratulations” with the login details. They’ll choose their own password the first time they log in.</p>
           ) : (
             <p className="text-ink-muted">They’ll get an email saying the application wasn’t accepted, with your note. They can apply again later.</p>
           )}

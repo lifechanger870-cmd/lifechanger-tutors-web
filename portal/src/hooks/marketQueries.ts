@@ -30,6 +30,7 @@ export interface TutorPublic { profile: TutorCard | null; availability: Availabi
 
 export interface MyTutorProfile extends TutorCard {
   phone: string; status: TutorStatus; review_note: string | null; missed_requests?: number; working_days: string | null; working_hours: string | null; approved_at: string | null
+  is_listed?: boolean; pending_changes?: { full_name?: string; photo_url?: string | null; bio?: string } | null; pending_since?: string | null; changes_note?: string | null
 }
 
 // ───────── public / student ─────────
@@ -157,6 +158,7 @@ export function useUpdateSession() {
 export interface AdminTutorRow {
   user_id: string; full_name: string; email: string; phone: string; city: string; subjects: string[]; levels: string[]; teaching_method: TeachingMethod
   status: TutorStatus; documents: number; has_cv: boolean; bank_verified: boolean; rating_avg: number | null; rating_count: number; created_at: string
+  is_listed?: boolean; has_pending_changes?: boolean
 }
 export const useAdminTutors = (status: TutorStatus | '', search: string) => useQuery({
   queryKey: ['admin', 'tutors', status, search], placeholderData: (prev) => prev,
@@ -179,6 +181,14 @@ function useAdminDone() { const qc = useQueryClient(); return () => qc.invalidat
 export function useSetTutorStatus() {
   const done = useAdminDone()
   return useMutation({ mutationFn: (v: { id: string; status: TutorStatus; note: string }) => unwrap(supabase.rpc('admin_set_tutor_status', { _tutor: v.id, _status: v.status, _note: v.note })), onSuccess: done })
+}
+export function useSetTutorListed() {
+  const done = useAdminDone()
+  return useMutation({ mutationFn: (v: { id: string; listed: boolean }) => unwrap(supabase.rpc('admin_set_tutor_listed', { _tutor: v.id, _listed: v.listed })), onSuccess: done })
+}
+export function useReviewTutorChanges() {
+  const done = useAdminDone()
+  return useMutation({ mutationFn: (v: { id: string; approve: boolean; note?: string }) => unwrap(supabase.rpc('admin_review_tutor_changes', { _tutor: v.id, _approve: v.approve, _note: v.note ?? null })), onSuccess: done })
 }
 export function useVerifyBank() {
   const done = useAdminDone()

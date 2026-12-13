@@ -164,7 +164,7 @@ async function handleDecision(req: Request, input: { application_id?: string; de
         ${password ? `Temporary password: <b style="font-family:Consolas,monospace;font-size:16px;letter-spacing:1px">${password}</b>` : 'Password: use the password you already have for this account'}
       </td></tr></table>
       ${password ? '<p style="line-height:1.6">For your security you’ll be asked to choose your own password the first time you log in. Don’t share this email with anyone.</p>' : ''}
-      <p style="line-height:1.6"><b>Next steps:</b> log in, set the days and times you’re available, and check your profile. Students can then find and book you.</p>
+      <p style="line-height:1.6"><b>Next steps:</b> log in, check your photo and bio, and set the days and times you’re available. The academy will then publish your profile on the website so students can find and book you.</p>
       ${site ? `<p><a href="${login}" style="display:inline-block;background:#60C000;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:bold">Log in to your tutor dashboard</a></p>` : ''}`))
     await admin.from('tutor_applications').update({ decision_email_at: new Date().toISOString() }).eq('id', id)
   } catch (e) { emailed = false; emailError = (e as Error).message; console.error('tutor-application-decision: email failed', emailError) }
@@ -383,6 +383,13 @@ function renderEmail(m: Outbox, site: string): { subject: string; html: string }
           ${where}
           ${forTutor ? btn('/tutor/sessions', 'Open my sessions') : btn('/student/bookings', 'Open my bookings')}`),
       }
+    }
+    case 'tutor_changes_to_review': return {
+      subject: `Tutor profile changes to review: ${d.tutor}`,
+      html: layout('A tutor changed their profile', `
+        <p style="line-height:1.6"><b>${esc(String(d.tutor))}</b> updated their <b>${esc(String(d.fields))}</b>. The website keeps showing the previous version until you approve the changes.</p>
+        <p style="line-height:1.6">Check the new photo and bio for anything unsuitable, such as phone numbers or social media handles.</p>
+        ${btn('/admin/tutors/' + encodeURIComponent(String(d.tutor_id)), 'Review the changes')}`),
     }
     case 'certificate_issued': return {
       subject: `🎓 Certificate earned: ${d.course}`,

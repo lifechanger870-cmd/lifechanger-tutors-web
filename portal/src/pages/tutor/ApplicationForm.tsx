@@ -50,8 +50,9 @@ export function ApplicationForm({ submitLabel, onSaved }: { submitLabel: string;
 
   useEffect(() => {
     const p = me.data?.profile
-    if (p) setF({ full_name: p.full_name, phone: p.phone, photo_url: p.photo_url ?? '', city: p.city, state: p.state, area: p.area ?? '', qualification: p.qualification,
-      institution: p.institution, bio: p.bio, subjects: p.subjects, levels: p.levels, experience_years: String(p.experience_years), teaching_method: p.teaching_method,
+    const w = p?.pending_changes ?? {}   // changes waiting for the academy: show the tutor what they last saved
+    if (p) setF({ full_name: w.full_name ?? p.full_name, phone: p.phone, photo_url: ('photo_url' in w ? w.photo_url : p.photo_url) ?? '', city: p.city, state: p.state, area: p.area ?? '', qualification: p.qualification,
+      institution: p.institution, bio: w.bio ?? p.bio, subjects: p.subjects, levels: p.levels, experience_years: String(p.experience_years), teaching_method: p.teaching_method,
       rate_online: p.rate_online_kobo ? String(p.rate_online_kobo / 100) : '', rate_physical: p.rate_physical_kobo ? String(p.rate_physical_kobo / 100) : '',
       working_days: p.working_days ?? '', working_hours: p.working_hours ?? '' })
     else if (user) setF((x) => ({ ...x, full_name: x.full_name || (user.user_metadata?.full_name as string) || '', phone: x.phone || (user.user_metadata?.phone as string) || '' }))
@@ -115,6 +116,15 @@ export function ApplicationForm({ submitLabel, onSaved }: { submitLabel: string;
   return (
     <div className="space-y-6">
       <form onSubmit={submit} className="space-y-6">
+        {me.data?.profile?.status === 'approved' && (
+          me.data.profile.pending_changes ? (
+            <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900"><b>Waiting for the academy:</b> your new {Object.keys(me.data.profile.pending_changes).map((k) => (k === 'full_name' ? 'name' : k === 'photo_url' ? 'photo' : k)).join(', ')} will show on the website once approved. Students still see your previous version until then.</p>
+          ) : me.data.profile.changes_note ? (
+            <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800"><b>Your last changes weren’t accepted:</b> {me.data.profile.changes_note}</p>
+          ) : (
+            <p className="rounded-2xl bg-brand-50 px-4 py-3 text-sm text-navy">Changes to your <b>name, photo or bio</b> are checked by the academy before they show. Subjects, rates and other details update straight away.</p>
+          )
+        )}
         <Card>
           <CardHeader title="About you" />
           <CardBody className="space-y-4">

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { CalendarClock, CheckCircle2, Clock, Inbox, Star, Users } from 'lucide-react'
+import { CalendarClock, CheckCircle2, Clock, Inbox, Star, Users, Globe } from 'lucide-react'
 import { useMyTutorProfile, useTutorBookings, useTutorOverview } from '@/hooks/marketQueries'
 import { useProfile } from '@/hooks/queries'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
@@ -39,6 +39,12 @@ export default function TutorOverview() {
   return (
     <div className="space-y-6">
       <PageHeader title={`${greeting()}${first ? `, ${first}` : ''}`} subtitle="Your lessons, requests and reviews at a glance." />
+      {me.data?.profile?.status === 'approved' && me.data.profile.is_listed === false && (
+        <Card className="flex flex-wrap items-center gap-3 border-brand-50 bg-brand-50 p-4">
+          <Globe className="h-5 w-5 text-brand" aria-hidden />
+          <p className="flex-1 text-sm text-navy"><b>Your profile isn’t on the website yet.</b> Finish your photo, bio, subjects and availability; the academy will then publish you in Find a Tutor.</p>
+        </Card>
+      )}
       {noAvailability && !me.isLoading && (
         <Card className="flex flex-wrap items-center gap-3 border-amber-200 bg-amber-50 p-4">
           <Clock className="h-5 w-5 text-amber-700" aria-hidden />
