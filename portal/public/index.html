@@ -732,7 +732,7 @@ label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14p
 
 <section class="us" style="padding-top:0">
 <div class="uw uteach">
-<div class="pic" data-rv><img src="photos/lc-new-sss.webp" alt="A senior secondary student studying" loading="lazy" width="1184" height="864"><span class="tag">✓ Verified by the academy</span></div>
+<div class="pic" data-rv><img src="photos/lc-new-teacher.webp" alt="A LifeChanger tutor guiding a student through her work" loading="lazy" width="1248" height="832"><span class="tag">✓ Verified by the academy</span></div>
 <div data-rv>
 <small>For qualified teachers</small>
 <h2>Teach with LifeChanger Tutors <span class="ac">and earn from every lesson</span></h2>
@@ -1096,13 +1096,14 @@ setInterval(()=>{if(cbtS>0)cbtS--;$('#cbtT').textContent=String(Math.floor(cbtS/
 show(0);setPlay(playing);requestAnimationFrame(loop);
 const ex=[['WAEC','SS3 candidates','West African Senior School Certificate Examination — theory and objective practice in every core subject.'],['NECO','SS3 candidates','Senior School Certificate Examination revision with past questions and timed papers.'],['JAMB / UTME','University entry','Use of English plus three subjects in the exact CBT format, with full timed mocks.'],['BECE','JSS 3 candidates','Basic Education Certificate preparation across core junior secondary subjects.'],['Common Entrance','Primary 5–6','Mathematics, English, Verbal and Quantitative Reasoning for secondary school entry.'],['IJMB','Direct entry','Foundation-level coursework support for 200-level direct entry.']];
 /* ---------- admin-editable content (Admin → Website Content). Built-in lists above are the fallback. ---------- */
-const EXIMG={'WAEC':'photos/lc-exam-hd.webp','NECO':'photos/lc-exam-hd.webp','JAMB / UTME':'photos/lc-exam-hd.webp','BECE':'photos/lc-jss-hd.webp','Common Entrance':'photos/lc-primary-hd.webp','IJMB':'photos/lc-uni-hd.webp'};
+const EXIMG={'WAEC':'photos/lc-new-sss.webp','NECO':'photos/lc-new-neco.webp','JAMB / UTME':'photos/lc-new-jamb.webp','BECE':'photos/lc-new-bece.webp','Common Entrance':'photos/lc-new-common-entrance.webp','IJMB':'photos/lc-new-ijmb.webp'};
+const OLDIMG=['photos/lc-exam-hd.webp','photos/lc-jss-hd.webp','photos/lc-primary-hd.webp','photos/lc-uni-hd.webp','photos/lc-new-uni.webp'];
 const STL={open:'Registration open',coming_soon:'Coming soon',closed:'Registration closed'};
 const dmy=s=>new Date(s+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
 const daysTo=s=>Math.ceil((new Date(s+'T00:00:00')-new Date(new Date().toDateString()))/864e5);
 const safeUrl=u=>/^(https?:\/\/|\/|#)/.test(u||'')?u:'#';
 function examCard(x){
- const img=x.image_url||EXIMG[x.name]||'photos/lc-exam-hd.webp';
+ const img=(x.image_url&&!(OLDIMG.includes(x.image_url)&&EXIMG[x.name]))?x.image_url:(EXIMG[x.name]||'photos/lc-exam-hd.webp');
  const D=[['Registration closes',x.registration_closes],['Classes start',x.classes_start],['Exam starts',x.exam_starts],['Exam ends',x.exam_ends]].filter(d=>d[1]);
  const soon=x.exam_starts&&daysTo(x.exam_starts)>0?`<span class="cd">Exam starts in ${daysTo(x.exam_starts)} day${daysTo(x.exam_starts)===1?'':'s'}</span>`:'';
  const S=x.subjects||[],first=S.slice(0,8),rest=S.slice(8);
