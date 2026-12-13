@@ -33,7 +33,7 @@ import { CbtEditor as AdminCbtEditor, CbtList as AdminCbtList } from '@/pages/ad
 import AdminPlans from '@/pages/admin/Plans'
 import AdminActivity from '@/pages/admin/Activity'
 import AdminTeam from '@/pages/admin/Team'
-import Soon from '@/pages/admin/Soon'
+import AdminWebsite from '@/pages/admin/Website'
 import { InstructorLayout } from '@/components/layout/InstructorLayout'
 import InstructorOverview from '@/pages/instructor/Overview'
 import InstructorCourses from '@/pages/instructor/Courses'
@@ -217,7 +217,7 @@ export default function App() {
         <Route path="tutors/:id" element={<AdminTutorDetail />} />
         <Route path="bookings" element={<AdminTutorBookings />} />
         <Route path="payouts" element={<AdminPayouts />} />
-        <Route path="website" element={<Soon title="Website Content" body="Editing the homepage text, testimonials and FAQs from here is planned for a later phase. For now, changes are made in the website code." />} />
+        <Route path="website" element={<AdminWebsite />} />
         <Route path="settings" element={<AdminSettings />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>

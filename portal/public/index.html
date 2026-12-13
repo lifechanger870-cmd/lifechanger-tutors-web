@@ -88,6 +88,14 @@ label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14p
 .top.open .nav .mrow{display:flex;gap:10px;padding:12px 0 0}.top.open .nav .mrow .btn{flex:1;font-size:16px;padding:0 18px;color:var(--ink)}.top.open .nav .mrow .go{color:#001D57}
 .nav{max-height:calc(100svh - 72px);overflow-y:auto}}
 </style>
+<style>
+.ann{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 14px;padding:10px 48px 10px 16px;font-size:15px;font-weight:600;text-align:center;position:relative;background:#0875D1;color:#fff}
+.ann.success{background:#60C000;color:#001D57}.ann.urgent{background:#C62828;color:#fff}
+.ann a{color:inherit;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.ann button{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:999px;background:transparent;color:inherit;font-size:22px;cursor:pointer}
+.ann button:hover{background:rgba(255,255,255,.18)}
+</style>
+<div id="annBar" aria-live="polite"></div>
 <header class="top" id="top">
 <div class="in">
 <a class="brand" href="#home"><img src="logo.png" alt="LifeChanger Tutors logo" width="52" height="46"><span><b>LifeChanger Tutors</b><small>LifeChanger Online Academy</small></span></a>
@@ -752,6 +760,21 @@ label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14p
 </div>
 </section>
 
+<style>
+.tst{display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));margin-top:40px}
+.tst figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:26px;display:flex;flex-direction:column;gap:16px}
+.tst blockquote{margin:0;font-size:17px;line-height:1.6;color:var(--ink)}.tst blockquote::before{content:"“";display:block;font:800 54px/0.6 'Plus Jakarta Sans',Inter,sans-serif;color:#60C000;margin-bottom:8px}
+.tst figcaption{display:flex;align-items:center;gap:12px;margin-top:auto}.tst figcaption img,.tst figcaption .mono{width:48px;height:48px;border-radius:999px;object-fit:cover;flex:none}
+.tst figcaption .mono{display:grid;place-items:center;background:#0875D1;color:#fff;font-weight:800}
+.tst figcaption b{display:block}.tst figcaption small{color:var(--mute);font-size:14px}.tst .st{color:#F5A400;letter-spacing:2px}
+</style>
+<section class="us" id="testimonials" hidden>
+<div class="uw">
+<div class="uhd"><h2 class="serif">What families <span class="ac">say about us</span></h2><p>Words from parents and students who learn with LifeChanger Tutors.</p></div>
+<div class="tst" id="tstList"></div>
+</div>
+</section>
+
 <section class="us" id="faq" style="padding-top:0">
 <div class="uw faqw">
 <div><h2 class="serif" style="font-size:clamp(32px,3.6vw,46px);line-height:1.1">Frequently asked <span class="ac">questions</span></h2><p class="lead" style="margin-top:16px">Can't find what you need? <a href="#contact">Talk to us</a>.</p></div>
@@ -807,11 +830,36 @@ label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14p
 </div>
 
 <!-- ============ EXAMS ============ -->
-<style>.eb .card{padding:30px;display:flex;flex-direction:column;gap:10px}.eb .card b{font:800 30px 'Plus Jakarta Sans',Inter,sans-serif;letter-spacing:-.03em}.eb .card p{color:var(--mute);font-size:15px}.eb .card .btn{align-self:flex-start;margin-top:auto;min-height:44px;font-size:15px}</style>
+<style>
+.eb{grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));align-items:start}
+.xc{display:flex;flex-direction:column}
+.xc .xi{position:relative;aspect-ratio:16/7;background:var(--soft);overflow:hidden}.xc .xi img{width:100%;height:100%;object-fit:cover}
+.xc .xi::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(0,29,87,.55))}
+.xc .xs{position:absolute;left:18px;top:16px;z-index:1;font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;background:#fff;color:#001D57}
+.xc .xs.open{background:#60C000;color:#001D57}.xc .xs.coming_soon{background:#FFF4D6;color:#7A4B00}.xc .xs.closed{background:#E8ECF3;color:#4A5B7A}
+.xc .xb{padding:26px 28px 28px;display:flex;flex-direction:column;gap:12px;flex:1}
+.xc h3{font:800 30px 'Plus Jakarta Sans',Inter,sans-serif;letter-spacing:-.03em;line-height:1.1}
+.xc .au{font-weight:600;color:var(--gt);font-size:14px}.xc .ds{color:var(--mute);font-size:15px}
+.xd{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.xd div{background:var(--soft);border-radius:14px;padding:10px 12px}.xd small{display:block;font-size:12px;color:var(--mute)}.xd b{font-size:15px}
+.cd{font-size:13px;font-weight:700;color:var(--bt)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{font-size:13px;padding:5px 10px;border-radius:999px;background:var(--soft);color:var(--ink)}
+.xc details summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--bt);list-style:none}.xc details summary::-webkit-details-marker{display:none}
+.pk{display:grid;gap:12px;margin-top:4px}
+.pk .p{border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:8px;position:relative}
+.pk .p.ft{border:2px solid #60C000;box-shadow:0 18px 40px -28px rgba(96,192,0,.8)}
+.pk .p .tg{position:absolute;right:14px;top:-11px;background:#60C000;color:#001D57;font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px}
+.pk h4{font:700 18px 'Plus Jakarta Sans',Inter,sans-serif}.pk .sn{font-size:14px;color:var(--mute)}
+.pk ul{margin:0;padding-left:18px;font-size:14px;color:var(--mute)}
+.pk .pr{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:10px;margin-top:4px}
+.pk .pr b{font:800 24px 'Plus Jakarta Sans',Inter,sans-serif}.pk .pr small{color:var(--mute);font-size:13px;font-weight:500}.pk .pr .ask{font-size:16px;color:var(--mute);font-weight:600}
+.pk .btn,.xc .xb>.btn{min-height:44px;font-size:15px}
+.xc .xb>.btn{align-self:flex-start;margin-top:auto}
+</style>
 <div data-view="exams">
 <section class="ph"><div class="in"><span class="eyebrow">Exam preparation</span><h1>Prepare with confidence. Pass with pride.</h1><p>Focused revision, past-question practice and timed CBT exams for Nigeria's major examination bodies — with explanations for every answer.</p></div></section>
 <section class="band" style="padding-top:0"><div class="in"><div class="grid eb" id="examGrid"></div>
-<p class="note" style="font-size:15px">Package prices are set by the academy for each exam season. Message us for the current price and start date.</p></div></section>
+<p class="note" style="font-size:15px" id="examNote">Package prices are set by the academy for each exam season. Message us for the current price and start date.</p></div></section>
 </div>
 
 <!-- ============ TUTORS ============ -->
@@ -1031,7 +1079,7 @@ const plans=[{n:'Monthly',p:5000,per:'per month',f:['Full access for 1 month','V
 $('#planGrid').innerHTML=plans.map(p=>`<div class="plan${p.best?' best':''}">${p.best?'<span class="tag">Most popular</span>':''}<h3>${p.n}</h3><div class="pr">${naira(p.p)}</div><span class="per">${p.per}</span><ul>${p.f.map(x=>`<li>${x}</li>`).join('')}</ul><a class="btn ${p.best?'go':'dk'}" style="margin-top:auto" href="/student/subscriptions">Choose ${p.n}</a></div>`).join('');
 
 const faqs=[['What is the difference between online courses and private tutoring?','Online courses are recorded lessons, notes and quizzes you study at your own pace. Private tutoring is a live one-to-one lesson with a tutor, online or in person, booked and paid by the hour.'],['How much does it cost?','Plans are ₦5,000 monthly, ₦10,000 per term (3 months) or ₦35,000 per year. Exam preparation packages and tutor hourly rates are priced separately.'],['How do tutor payments work?','You pay LifeChanger Tutors through Paystack. The tutor is paid by the academy after the session is completed, which protects both families and tutors.'],['Can a tutor come to my home?','Yes. Many tutors offer physical lessons in parts of Jos. Choose "Physical" when booking and add the address or meeting point.'],['Can I register my child?','Yes. On the Register page choose “My child”, enter your details and your child’s, and pick a username for them. Each child gets their own student portal and their own payments, and you can register all your children with the same email. Your child logs in with the username on your phone, and you can log in the same way any time to see their lessons, CBT results and payments.'],['Are your certificates official exam certificates?','No. Our certificates confirm course completion with LifeChanger Online Academy. Official results come only from WAEC, NECO, JAMB and other examination bodies.']];
-$('#faqList').innerHTML=faqs.map(([q,a],i)=>`<details${i?'':' open'}><summary>${q}</summary><p>${a}</p></details>`).join('');
+renderFaqs(faqs);
 
 /* phone demo */
 const DS=[['Choose a subject','Pick your class and subject in one tap.'],['Watch the lesson','Clear video lessons with notes to download.'],['Answer a quiz','Check understanding with instant feedback.'],['Sit a CBT test','Timed WAEC, NECO and JAMB practice.'],['See your result','Score, time and answers to review.']];
@@ -1047,7 +1095,36 @@ function loop(now){const el=$('#dprog');if(playing){const f=Math.min(1,(now-t0)/
 setInterval(()=>{if(cbtS>0)cbtS--;$('#cbtT').textContent=String(Math.floor(cbtS/60)).padStart(2,'0')+':'+String(cbtS%60).padStart(2,'0')},1000);
 show(0);setPlay(playing);requestAnimationFrame(loop);
 const ex=[['WAEC','SS3 candidates','West African Senior School Certificate Examination — theory and objective practice in every core subject.'],['NECO','SS3 candidates','Senior School Certificate Examination revision with past questions and timed papers.'],['JAMB / UTME','University entry','Use of English plus three subjects in the exact CBT format, with full timed mocks.'],['BECE','JSS 3 candidates','Basic Education Certificate preparation across core junior secondary subjects.'],['Common Entrance','Primary 5–6','Mathematics, English, Verbal and Quantitative Reasoning for secondary school entry.'],['IJMB','Direct entry','Foundation-level coursework support for 200-level direct entry.']];
-$('#examGrid').innerHTML=ex.map(([n,w,d])=>`<div class="card"><b>${n}</b><span style="font-weight:600;color:var(--gt);font-size:14px">${w}</span><p>${d}</p><a class="btn dk" href="#contact" data-topic="Exam preparation" data-msg="Please send me details of the ${n} preparation package.">Ask about the package</a></div>`).join('');
+/* ---------- admin-editable content (Admin → Website Content). Built-in lists above are the fallback. ---------- */
+const EXIMG={'WAEC':'photos/lc-exam-hd.webp','NECO':'photos/lc-exam-hd.webp','JAMB / UTME':'photos/lc-exam-hd.webp','BECE':'photos/lc-jss-hd.webp','Common Entrance':'photos/lc-primary-hd.webp','IJMB':'photos/lc-uni-hd.webp'};
+const STL={open:'Registration open',coming_soon:'Coming soon',closed:'Registration closed'};
+const dmy=s=>new Date(s+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+const daysTo=s=>Math.ceil((new Date(s+'T00:00:00')-new Date(new Date().toDateString()))/864e5);
+const safeUrl=u=>/^(https?:\/\/|\/|#)/.test(u||'')?u:'#';
+function examCard(x){
+ const img=x.image_url||EXIMG[x.name]||'photos/lc-exam-hd.webp';
+ const D=[['Registration closes',x.registration_closes],['Classes start',x.classes_start],['Exam starts',x.exam_starts],['Exam ends',x.exam_ends]].filter(d=>d[1]);
+ const soon=x.exam_starts&&daysTo(x.exam_starts)>0?`<span class="cd">Exam starts in ${daysTo(x.exam_starts)} day${daysTo(x.exam_starts)===1?'':'s'}</span>`:'';
+ const S=x.subjects||[],first=S.slice(0,8),rest=S.slice(8);
+ const subj=S.length?`<div><div class="chips">${first.map(t=>`<span>${esc(t)}</span>`).join('')}</div>${rest.length?`<details><summary>+ ${rest.length} more subject${rest.length===1?'':'s'}</summary><div class="chips" style="margin-top:6px">${rest.map(t=>`<span>${esc(t)}</span>`).join('')}</div></details>`:''}</div>`:'';
+ const P=(x.packages||[]).map(p=>`<div class="p${p.is_featured?' ft':''}">${p.is_featured?'<span class="tg">Most popular</span>':''}<h4>${esc(p.name)}</h4>${p.subjects_note?`<span class="sn">${esc(p.subjects_note)}</span>`:p.subjects&&p.subjects.length?`<span class="sn">${p.subjects.map(esc).join(' · ')}</span>`:''}${p.subjects_note&&p.subjects&&p.subjects.length?`<div class="chips">${p.subjects.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}${p.features&&p.features.length?`<ul>${p.features.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`:''}<div class="pr">${p.price_kobo==null?'<span class="ask">Price on request</span>':`<b>${naira(p.price_kobo/100)} ${p.price_note?`<small>${esc(p.price_note)}</small>`:''}</b>`}${p.duration?`<small>${esc(p.duration)}</small>`:''}</div><a class="btn ${p.is_featured?'go':'dk'}" href="#contact" data-topic="Exam preparation" data-msg="${esc(`I'd like to enrol for the ${p.name} (${x.name}). Please send me the next steps.`)}">${x.status==='closed'?'Ask about the next session':'Enrol / ask about this package'}</a></div>`).join('');
+ return `<article class="card xc"><div class="xi"><img src="${esc(img)}" alt="${esc(x.name)} preparation" loading="lazy" decoding="async"><span class="xs ${esc(x.status||'open')}">${STL[x.status]||STL.open}</span></div><div class="xb"><h3>${esc(x.name)}</h3>${x.audience?`<span class="au">${esc(x.audience)}</span>`:''}${x.description?`<p class="ds">${esc(x.description)}</p>`:''}${D.length?`<div class="xd">${D.map(([k,v])=>`<div><small>${k}</small><b>${dmy(v)}</b></div>`).join('')}</div>`:''}${soon}${subj}${P?`<div class="pk">${P}</div>`:`<a class="btn dk" href="#contact" data-topic="Exam preparation" data-msg="${esc(`Please send me details of the ${x.name} preparation package.`)}">Ask about the package</a>`}</div></article>`}
+function renderExams(list){$('#examGrid').innerHTML=list.length?list.map(examCard).join(''):'<div class="empty"><h3>New exam sessions are coming soon</h3><p><a href="#contact">Contact us</a> to hear when registration opens.</p></div>';
+ const priced=list.some(x=>(x.packages||[]).some(p=>p.price_kobo!=null));$('#examNote').hidden=priced}
+function renderFaqs(list){$('#faq').hidden=!list.length;$('#faqList').innerHTML=list.map(([q,a],i)=>`<details${i?'':' open'}><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}
+function renderTestimonials(list){$('#testimonials').hidden=!list.length;$('#tstList').innerHTML=list.map(t=>`<figure><blockquote>${esc(t.quote)}</blockquote>${t.rating?`<span class="st" aria-label="${t.rating} out of 5 stars">${'★'.repeat(t.rating)}</span>`:''}<figcaption>${t.photo_url?`<img src="${esc(t.photo_url)}" alt="" loading="lazy">`:`<span class="mono">${esc(ini(t.name))}</span>`}<span><b>${esc(t.name)}</b>${t.role?`<small>${esc(t.role)}</small>`:''}</span></figcaption></figure>`).join('')}
+function renderAnnouncement(list){const a=(list||[]).find(x=>{try{return sessionStorage.getItem('lct-ann-'+x.id)!=='hidden'}catch{return true}});const bar=$('#annBar');
+ if(!a){bar.innerHTML='';return}
+ bar.innerHTML=`<div class="ann ${esc(a.tone||'info')}" role="status"><span>${esc(a.message)}</span>${a.link_text?`<a href="${esc(safeUrl(a.link_url))}">${esc(a.link_text)} →</a>`:''}<button type="button" aria-label="Close announcement">×</button></div>`;
+ bar.querySelector('button').onclick=()=>{try{sessionStorage.setItem('lct-ann-'+a.id,'hidden')}catch{}bar.innerHTML=''}}
+renderExams(ex.map(([n,w,d])=>({name:n,audience:w,description:d,status:'open',subjects:[],packages:[]})));
+api({action:'site_content'}).then(c=>{
+ if(Array.isArray(c.exams))renderExams(c.exams);
+ if(Array.isArray(c.faqs))renderFaqs(c.faqs.map(f=>[f.q,f.a]));
+ if(Array.isArray(c.testimonials))renderTestimonials(c.testimonials);
+ if(Array.isArray(c.announcements))renderAnnouncement(c.announcements);
+ window.lctReveal&&window.lctReveal();
+}).catch(()=>{/* keep the built-in content */});
 
 let T=[];
 const ini=n=>String(n||'').replace(/^(Mrs?|Miss|Mr|Dr)\.?\s+/,'').split(' ').map(w=>w[0]||'').join('').slice(0,2).toUpperCase();

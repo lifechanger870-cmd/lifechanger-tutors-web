@@ -7,6 +7,7 @@
 //    changed at first login). Reject emails the reason.
 //
 // 4. {"action":"public_tutors"} → approved tutors for the public website (public fields only).
+// 7. {"action":"site_content"} → the admin-edited website content (public, read-only).
 // 6. {"action":"register_child", ...} → a parent registers a child: creates the child's own student login (username),
 //    emails the parent. {"action":"username_available", username} and {"action":"child_reset", username} (reset link to the parent).
 // 5. {"action":"contact", name, email, phone, topic, message} → website contact form: saved, academy emailed,
@@ -452,6 +453,12 @@ Deno.serve(async (req) => {
     if (error) return json({ error: error.message }, 400)
     try { await processOutbox() } catch (e) { console.error('contact: send later', (e as Error).message) }
     return json({ ok: true })
+  }
+  if (action === 'site_content') {
+    // everything the public website shows that the admin can edit (exams, packages, testimonials, FAQ, announcements)
+    const { data, error } = await svc().rpc('public_site_content')
+    if (error) return json({ error: error.message }, 500)
+    return json(data ?? {})
   }
   if (action === 'register_child') {
     if ((input as { website?: string }).website) return json({ ok: true })   // hidden field: filled in by bots only
