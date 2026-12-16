@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Award, CalendarDays, ExternalLink, HelpCircle, ImagePlus, Megaphone, MessageSquareQuote, Pencil, Plus, Trash2, Trophy } from 'lucide-react'
+import { Award, BookOpen, CalendarDays, ExternalLink, HelpCircle, ImagePlus, Megaphone, MessageSquareQuote, Pencil, Plus, Trash2, Trophy } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { uploadFile, useAdminWrite } from '@/hooks/adminQueries'
@@ -18,6 +18,8 @@ interface SiteExam { id: string; name: string; audience: string | null; descript
   registration_closes: string | null; classes_start: string | null; exam_starts: string | null; exam_ends: string | null; subjects: string[]; sort_order: number; is_published: boolean }
 interface SitePackage { id: string; exam_id: string; name: string; subjects: string[]; subjects_note: string | null; features: string[]; duration: string | null
   price_kobo: number | null; price_note: string | null; is_featured: boolean; sort_order: number; is_published: boolean }
+interface Book { id: string; title: string; author: string | null; description: string | null; cover_url: string | null; format: 'print' | 'digital'; level: string | null
+  subject: string | null; price_kobo: number | null; in_stock: boolean; sort_order: number; is_published: boolean }
 interface Achievement { id: string; value: string; label: string; sort_order: number; is_published: boolean }
 interface Testimonial { id: string; name: string; role: string | null; quote: string; photo_url: string | null; rating: number | null; sort_order: number; is_published: boolean }
 interface Announcement { id: string; message: string; link_text: string | null; link_url: string | null; tone: 'info' | 'success' | 'urgent'; starts_at: string | null; ends_at: string | null; is_active: boolean; created_at: string }
@@ -233,6 +235,80 @@ function ConfirmDelete({ what, busy, onCancel, onConfirm }: { what?: string; bus
       <p className="text-ink-muted"><b className="text-navy">{what}</b> will be removed from the website and can’t be brought back. To hide it for now instead, untick “Show on the website”.</p>
       <div className="mt-6 flex justify-end gap-3"><Button variant="outline" onClick={onCancel}>Cancel</Button><Button variant="danger" loading={busy} onClick={onConfirm}>Delete</Button></div>
     </Dialog>
+  )
+}
+
+// ───────────── books & materials ─────────────
+const BOOK_LEVELS = ['All levels', 'Primary', 'JSS', 'SSS', 'University', 'Exam preparation']
+type BDraft = { id?: string; title: string; author: string; description: string; cover_url: string; format: Book['format']; level: string; subject: string; price: string; in_stock: boolean; sort_order: string; is_published: boolean }
+function BooksTab() {
+  const q = useSite<Book>('site_books', 'sort_order')
+  const { save, remove, busy } = useSaver()
+  const [d, setD] = useState<BDraft | null>(null)
+  const [del, setDel] = useState<BDraft | null>(null)
+  const edit = (b?: Book) => setD(b
+    ? { id: b.id, title: b.title, author: b.author ?? '', description: b.description ?? '', cover_url: b.cover_url ?? '', format: b.format, level: b.level ?? 'All levels', subject: b.subject ?? '',
+        price: b.price_kobo === null ? '' : String(b.price_kobo / 100), in_stock: b.in_stock, sort_order: String(b.sort_order), is_published: b.is_published }
+    : { title: '', author: '', description: '', cover_url: '', format: 'print', level: 'All levels', subject: '', price: '', in_stock: true, sort_order: String(((q.data?.length ?? 0) + 1) * 10), is_published: true })
+  const submit = (ev: FormEvent) => {
+    ev.preventDefault(); if (!d) return
+    const price = d.price.trim() === '' ? null : Math.round(Number(d.price) * 100)
+    if (price !== null && (!isFinite(price) || price < 0)) { toast.error('Enter the price in naira, or leave it empty for “price on request”.'); return }
+    save('site_books', d.id, {
+      title: d.title.trim(), author: nullIf(d.author), description: nullIf(d.description), cover_url: nullIf(d.cover_url), format: d.format, level: nullIf(d.level), subject: nullIf(d.subject),
+      price_kobo: price, in_stock: d.in_stock, sort_order: Number(d.sort_order) || 0, is_published: d.is_published, updated_at: new Date().toISOString(),
+    }, () => setD(null))
+  }
+  if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
+  if (q.isLoading) return <Skeleton className="h-60" />
+  const list = q.data ?? []
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-ink-muted">Books, past questions and other materials on the website’s Books page. Buyers send an order request and get an email reply from the academy.</p>
+        <Button onClick={() => edit()}><Plus className="h-4 w-4" />Add a book</Button>
+      </div>
+      {list.length === 0 ? <EmptyState icon={BookOpen} title="No books yet" body="Until you add one, the Books page says new materials are coming and invites visitors to tell you what they need." /> : (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{list.map((b) => (
+          <Card key={b.id} className="flex gap-4 p-4">
+            <div className="grid h-28 w-20 shrink-0 place-items-center overflow-hidden rounded-lg bg-surface">
+              {b.cover_url ? <img src={imgSrc(b.cover_url)} alt="" className="h-full w-full object-cover" /> : <BookOpen className="h-6 w-6 text-ink-muted" />}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="font-bold text-navy">{b.title}</p>
+              <p className="text-xs text-ink-muted">{[b.format === 'digital' ? 'Digital (PDF)' : 'Printed', b.level, b.subject].filter(Boolean).join(' · ')}</p>
+              <p className="mt-1 font-display text-lg font-extrabold text-navy">{b.price_kobo === null ? <span className="text-sm font-semibold text-ink-muted">Price on request</span> : naira(b.price_kobo)}</p>
+              <div className="mt-1 flex flex-wrap gap-1">{!b.is_published && <Badge tone="grey">Hidden</Badge>}{!b.in_stock && <Badge tone="grey">Out of stock</Badge>}</div>
+              <Button variant="outline" size="sm" className="mt-2" onClick={() => edit(b)}><Pencil className="h-4 w-4" />Edit</Button>
+            </div>
+          </Card>))}</div>
+      )}
+      <Dialog open={!!d} onClose={() => setD(null)} title={d?.id ? 'Edit book' : 'Add a book'}>
+        {d && (
+          <form onSubmit={submit} className="space-y-4">
+            <Field label="Title"><Input required value={d.title} onChange={(v) => setD({ ...d, title: v.target.value })} placeholder="WAEC Mathematics Past Questions 2015–2026" /></Field>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Author (optional)"><Input value={d.author} onChange={(v) => setD({ ...d, author: v.target.value })} /></Field>
+              <Field label="Type"><Select value={d.format} onChange={(v) => setD({ ...d, format: v.target.value as Book['format'] })}><option value="print">Printed book</option><option value="digital">Digital (PDF)</option></Select></Field>
+              <Field label="Class / level"><Select value={d.level} onChange={(v) => setD({ ...d, level: v.target.value })}>{BOOK_LEVELS.map((l) => <option key={l}>{l}</option>)}</Select></Field>
+              <Field label="Subject (optional)"><Input value={d.subject} onChange={(v) => setD({ ...d, subject: v.target.value })} placeholder="Mathematics" /></Field>
+            </div>
+            <Field label="Description"><Textarea rows={4} value={d.description} onChange={(v) => setD({ ...d, description: v.target.value })} placeholder="What's inside, number of pages, edition…" /></Field>
+            <Field label="Cover picture"><PhotoField folder="books" value={d.cover_url} onChange={(u) => setD({ ...d, cover_url: u })} /></Field>
+            <div className="grid grid-cols-2 items-end gap-3">
+              <Field label="Price (₦)" hint="Leave empty for “price on request”."><Input inputMode="decimal" value={d.price} onChange={(v) => setD({ ...d, price: v.target.value })} placeholder="3500" /></Field>
+              <Field label="Order" hint="Smaller numbers come first."><Input type="number" value={d.sort_order} onChange={(v) => setD({ ...d, sort_order: v.target.value })} /></Field>
+            </div>
+            <div className="flex flex-wrap gap-5">
+              <Check checked={d.in_stock} onChange={(v) => setD({ ...d, in_stock: v })}>In stock</Check>
+              <Check checked={d.is_published} onChange={(v) => setD({ ...d, is_published: v })}>Show on the website</Check>
+            </div>
+            <Actions onCancel={() => setD(null)} busy={busy} label="Save book" onDelete={d.id ? () => setDel(d) : undefined} />
+          </form>
+        )}
+      </Dialog>
+      <ConfirmDelete what={del ? `“${del.title}”` : undefined} busy={busy} onCancel={() => setDel(null)} onConfirm={() => del?.id && remove('site_books', del.id, () => { setDel(null); setD(null) })} />
+    </div>
   )
 }
 
@@ -457,6 +533,7 @@ function FaqTab() {
 // ───────────── page ─────────────
 const TABS = [
   { key: 'exams', label: 'Exam preparation', icon: Trophy, el: <ExamsTab /> },
+  { key: 'books', label: 'Books', icon: BookOpen, el: <BooksTab /> },
   { key: 'achievements', label: 'Achievements', icon: Award, el: <AchievementsTab /> },
   { key: 'testimonials', label: 'Testimonials', icon: MessageSquareQuote, el: <TestimonialsTab /> },
   { key: 'announcements', label: 'Announcements', icon: Megaphone, el: <AnnouncementsTab /> },

@@ -67,12 +67,12 @@ label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14p
 .brand img{height:46px;width:auto;border-radius:10px;background:#fff}
 .brand b{font:700 18px 'Plus Jakarta Sans',Inter,sans-serif;letter-spacing:-.02em;display:block;line-height:1.1}.brand small{font-size:12px;color:var(--mute)}
 .nav{display:flex;gap:2px;margin:0 auto;align-items:center}
-.nav a{color:var(--mute);text-decoration:none;font-weight:500;font-size:15px;padding:10px 13px;border-radius:999px;transition:color .2s}
+.nav a{color:var(--mute);text-decoration:none;font-weight:500;font-size:15px;padding:10px 11px;white-space:nowrap;border-radius:999px;transition:color .2s}
 .nav a:hover,.nav a.cur{color:var(--ink)}.nav a.cur{background:var(--soft)}
 .acts{display:flex;gap:8px}.acts .btn{min-height:44px;padding:0 18px;font-size:15px}
 .nav .mob{display:none}
 .burger{display:none;margin-left:auto;width:46px;height:46px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
-@media(max-width:1080px){.burger{display:inline-flex;align-items:center;justify-content:center}.nav,.acts{display:none}
+@media(max-width:1240px){.burger{display:inline-flex;align-items:center;justify-content:center}.nav,.acts{display:none}
 .top.open .nav{display:flex;flex-direction:column;align-items:stretch;position:absolute;left:0;right:0;top:100%;background:var(--bg);padding:12px max(5vw,20px) 20px;border-bottom:1px solid var(--line);margin:0}
 .top.open .nav a{font-size:17px;padding:14px 12px}.nav .mob{display:block;color:var(--gt);font-weight:700}}
 /* cinematic nav: transparent over the home hero, solid once the page scrolls */
@@ -84,7 +84,7 @@ label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14p
 .top.clear .burger{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.3)}
 .top.solid{box-shadow:0 10px 30px -18px rgba(0,29,87,.35)}
 .nav .mrow{display:none}
-@media(max-width:1080px){.top.open{background:var(--bg)!important}.top.open .brand b,.top.open .nav a,.top.open .burger{color:var(--ink)!important}.top.open .brand small{color:var(--mute)!important}
+@media(max-width:1240px){.top.open{background:var(--bg)!important}.top.open .brand b,.top.open .nav a,.top.open .burger{color:var(--ink)!important}.top.open .brand small{color:var(--mute)!important}
 .top.open .nav .mrow{display:flex;gap:10px;padding:12px 0 0}.top.open .nav .mrow .btn{flex:1;font-size:16px;padding:0 18px;color:var(--ink)}.top.open .nav .mrow .go{color:#001D57}
 .nav{max-height:calc(100svh - 72px);overflow-y:auto}}
 </style>
@@ -100,7 +100,7 @@ label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14p
 <div class="in">
 <a class="brand" href="#home"><img src="logo.png" alt="LifeChanger Tutors logo" width="52" height="46"><span><b>LifeChanger Tutors</b><small>LifeChanger Online Academy</small></span></a>
 <nav class="nav" aria-label="Main">
-<a href="#home">Home</a><a href="#about">About</a><a href="#courses">Courses</a><a href="#exams">Examination Preparation</a><a href="#tutors">Find a Tutor</a><a href="#contact">Contact</a><span class="mob mrow"><a class="btn ol" href="/login">Login</a><a class="btn go" href="/register">Register</a></span>
+<a href="#home">Home</a><a href="#about">About</a><a href="#courses">Courses</a><a href="#exams">Examination Preparation</a><a href="#tutors">Find a Tutor</a><a href="#books">Books</a><a href="#contact">Contact</a><span class="mob mrow"><a class="btn ol" href="/login">Login</a><a class="btn go" href="/register">Register</a></span>
 </nav>
 <div class="acts"><a class="btn ol" href="/login">Login</a><a class="btn go" href="/register">Register</a></div>
 <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h16M4 16h16"/></svg></button>
@@ -901,6 +901,39 @@ dialog::backdrop{background:rgba(14,23,38,.5);backdrop-filter:blur(4px)}
 
 
 
+<!-- ============ BOOKS ============ -->
+<style>
+.bk{display:flex;flex-direction:column;transition:transform .3s,box-shadow .3s}.bk:hover{transform:translateY(-4px);box-shadow:0 30px 50px -34px rgba(14,23,38,.45)}
+.bk .cv{aspect-ratio:4/5;position:relative;overflow:hidden;background:linear-gradient(160deg,#EAF3FC,#F5FAEE);display:grid;place-items:center;padding:22px}
+.bk .cv img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;box-shadow:0 24px 40px -22px rgba(0,29,87,.55)}
+.bk .bkp{width:68%;aspect-ratio:3/4;border-radius:6px 12px 12px 6px;background:linear-gradient(150deg,#001D57,#0875D1);color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:16px 14px 14px 20px;box-shadow:0 24px 40px -22px rgba(0,29,87,.6);position:relative}
+.bk .bkp::before{content:"";position:absolute;left:7px;top:0;bottom:0;width:3px;background:rgba(255,255,255,.25)}
+.bk .bkp b{font:800 17px/1.2 'Plus Jakarta Sans',Inter,sans-serif}.bk .bkp small{font-size:11px;color:#8BE03A;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.bk .tg2{position:absolute;left:14px;top:14px;z-index:2;font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px;background:#fff;color:#001D57}
+.bk .tg2.dg{background:#60C000;color:#001D57}.bk .os{position:absolute;right:14px;top:14px;z-index:2;font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px;background:#E8ECF3;color:#4A5B7A}
+.bk .bd{padding:20px 22px 22px;display:flex;flex-direction:column;gap:6px;flex:1}
+.bk .bks{font-size:13px;font-weight:600;color:var(--gt)}.bk h3{font-size:19px;line-height:1.25}.bk .au{font-size:14px;color:var(--mute)}
+.bk .ds{font-size:14px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.bk .ft{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:auto;padding-top:14px}
+.bk .ft b{font:800 21px 'Plus Jakarta Sans',Inter,sans-serif}.bk .ft .ask{font-size:14px;color:var(--mute);font-weight:600}
+.bk .ft .btn{min-height:42px;padding:0 18px;font-size:14px}
+</style>
+<div data-view="books">
+<section class="ph"><div class="in"><span class="eyebrow">Books &amp; materials</span><h1>Books and study materials for every class.</h1><p>Textbooks, past questions and revision guides chosen by our teachers, from Primary 1 to university and exam preparation.</p></div></section>
+<section class="band" style="padding-top:0">
+<div class="in">
+<form class="bar" id="bForm">
+<label class="f" style="flex:2 1 260px">Search<input type="search" id="bq" placeholder="Title, subject or author"></label>
+<label class="f">Class<select id="bl"><option value="">All classes</option><option>Primary</option><option>JSS</option><option>SSS</option><option>University</option><option>Exam preparation</option></select></label>
+<label class="f">Type<select id="bf"><option value="">Printed and digital</option><option value="print">Printed books</option><option value="digital">Digital (PDF)</option></select></label>
+</form>
+<p class="count" id="bCount"></p>
+<div class="sgrid4" id="bGrid"></div>
+<p class="note">Tap “Order” to send us your request. We reply by email with payment and delivery details.</p>
+</div>
+</section>
+</div>
+
 <!-- ============ ABOUT ============ -->
 <style>.split{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(32px,6vw,96px);align-items:start}@media(max-width:900px){.split{grid-template-columns:1fr}}</style>
 <div data-view="about">
@@ -936,7 +969,7 @@ dialog::backdrop{background:rgba(14,23,38,.5);backdrop-filter:blur(4px)}
 <input id="ctW" type="checkbox" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
 <div class="row"><label class="f">Your name<input id="ctN" required autocomplete="name"></label><label class="f">Email<input id="ctE" type="email" required autocomplete="email"></label></div>
 <label class="f">Phone (optional)<input id="ctP" type="tel" autocomplete="tel"></label>
-<label class="f">I'm asking about<select id="ctT"><option>Online courses</option><option>Exam preparation</option><option>Booking a tutor</option><option>Becoming a tutor</option><option>Payments</option><option>Something else</option></select></label>
+<label class="f">I'm asking about<select id="ctT"><option>Online courses</option><option>Exam preparation</option><option>Booking a tutor</option><option>Becoming a tutor</option><option>Books and materials</option><option>Payments</option><option>Something else</option></select></label>
 <label class="f">Message<textarea id="ctM" required></textarea></label>
 <button class="btn go" type="submit" id="ctBtn">Send message</button>
 <p id="ctStatus" role="status" aria-live="polite" style="font-size:14px;color:var(--mute)">We’ll reply by email, usually within one working day.</p>
@@ -997,7 +1030,7 @@ dialog::backdrop{background:rgba(14,23,38,.5);backdrop-filter:blur(4px)}
 <footer class="foot">
 <div class="in">
 <div style="display:grid;gap:14px;align-content:start"><div style="display:flex;gap:12px;align-items:center"><img src="logo.png" alt="LifeChanger Tutors logo" style="width:52px;background:#fff;border-radius:12px;padding:3px"><b style="color:#fff;font:700 19px 'Plus Jakarta Sans',Inter,sans-serif">LifeChanger Tutors</b></div><span>Quality Education Without Boundaries.</span><span>32, Rwangpam Street, Jos, Plateau State<br>08061285313 · 08080652279<br>admin@lifechangertutors.com</span></div>
-<div><h4>Learn</h4><a href="#courses">Online courses</a><a href="#exams">Exam preparation</a><a href="#plans">Plans &amp; pricing</a><a href="#how">How it works</a></div>
+<div><h4>Learn</h4><a href="#courses">Online courses</a><a href="#exams">Exam preparation</a><a href="#books">Books &amp; materials</a><a href="#plans">Plans &amp; pricing</a><a href="#how">How it works</a></div>
 <div><h4>Tutoring</h4><a href="#tutors">Find a tutor</a><a href="/apply-tutor">Become a tutor</a><a href="#faq">Booking &amp; payments</a></div>
 <div><h4>Academy</h4><a href="#about">About us</a><a href="#contact">Contact</a><a href="/register">Register</a><a href="/verify">Verify a certificate</a></div>
 </div>
@@ -1146,7 +1179,24 @@ function renderAnnouncement(list){const a=(list||[]).find(x=>{try{return session
  bar.innerHTML=`<div class="ann ${esc(a.tone||'info')}" role="status"><span>${esc(a.message)}</span>${a.link_text?`<a href="${esc(safeUrl(a.link_url))}">${esc(a.link_text)} →</a>`:''}<button type="button" aria-label="Close announcement">×</button></div>`;
  bar.querySelector('button').onclick=()=>{try{sessionStorage.setItem('lct-ann-'+a.id,'hidden')}catch{}bar.innerHTML=''}}
 renderExams(ex.map(([n,w,d])=>({name:n,audience:w,description:d,status:'open',subjects:[],packages:[]})));
+let BK=[];
+const bkImg=u=>!u?'':/^https?:/.test(u)?u:'/'+String(u).replace(/^\//,'');
+function bookCard(b){const dg=b.format==='digital',out=b.in_stock===false;
+ const cover=b.cover_url?`<img src="${esc(bkImg(b.cover_url))}" alt="Cover of ${esc(b.title)}" loading="lazy" decoding="async">`:`<div class="bkp" aria-hidden="true"><small>${esc(b.subject||b.level||'LifeChanger')}</small><b>${esc(b.title)}</b><small style="color:#D6E4F5;text-transform:none;letter-spacing:0;font-weight:600">LifeChanger Tutors</small></div>`;
+ const price=b.price_kobo==null?'<span class="ask">Price on request</span>':`<b>${naira(b.price_kobo/100)}</b>`;
+ const msg=`I would like to order: ${b.title}${dg?' (digital PDF)':' (printed copy)'}. Quantity: 1. ${dg?'':'Delivery address or pick-up: '}`;
+ return `<article class="card bk"><div class="cv"><span class="tg2${dg?' dg':''}">${dg?'Digital (PDF)':'Printed book'}</span>${out?'<span class="os">Out of stock</span>':''}${cover}</div>
+ <div class="bd"><span class="bks">${esc([b.level,b.subject].filter(x=>x&&x!=='All levels').join(' · ')||'All levels')}</span><h3>${esc(b.title)}</h3>${b.author?`<span class="au">by ${esc(b.author)}</span>`:''}${b.description?`<p class="ds">${esc(b.description)}</p>`:''}
+ <div class="ft">${price}${out?'<a class="btn ol" href="#contact" data-topic="Books and materials" data-msg="'+esc(`Please tell me when "${b.title}" is back in stock.`)+'">Notify me</a>':`<a class="btn dk" href="#contact" data-topic="Books and materials" data-msg="${esc(msg)}">Order</a>`}</div></div></article>`}
+function renderBooks(){const q=$('#bq').value.trim().toLowerCase(),l=$('#bl').value,f=$('#bf').value;
+ const L=BK.filter(b=>(!q||[b.title,b.subject,b.author,b.description].join(' ').toLowerCase().includes(q))&&(!l||b.level===l||b.level==='All levels'||!b.level)&&(!f||b.format===f));
+ $('#bCount').textContent=BK.length?`${L.length} ${L.length===1?'item':'items'}`:'';
+ $('#bGrid').innerHTML=!BK.length?'<div class="empty"><h3>New books and materials are coming soon</h3><p>Tell us which textbook, past questions or study guide you need and we\'ll let you know when it\'s available.</p><p style="margin-top:16px"><a class="btn dk" href="#contact" data-topic="Books and materials" data-msg="I am looking for this book or material: ">Request a book</a></p></div>'
+  :L.length?L.map(bookCard).join(''):'<div class="empty"><h3>Nothing matches</h3><p>Try another class or clear your search.</p></div>'}
+['#bq','#bl','#bf'].forEach(id=>$(id).addEventListener('input',renderBooks));$('#bForm').addEventListener('submit',e=>e.preventDefault());
+renderBooks();
 api({action:'site_content'}).then(c=>{
+ if(Array.isArray(c.books)){BK=c.books;renderBooks()}
  if(Array.isArray(c.exams))renderExams(c.exams);
  if(Array.isArray(c.faqs))renderFaqs(c.faqs.map(f=>[f.q,f.a]));
  if(Array.isArray(c.achievements)&&c.achievements.length)renderAchievements(c.achievements);
