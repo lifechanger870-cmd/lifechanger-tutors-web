@@ -28,7 +28,7 @@ export function Chips({ options, value, onChange, label }: { options: string[]; 
 }
 
 const empty = {
-  full_name: '', phone: '', photo_url: '', city: 'Jos', state: 'Plateau', area: '', qualification: '', institution: '', bio: '',
+  full_name: '', phone: '', photo_url: '', city: '', state: '', area: '', qualification: '', institution: '', bio: '',
   subjects: [] as string[], levels: [] as string[], experience_years: '0', teaching_method: 'both' as TeachingMethod,
   rate_online: '', rate_physical: '', working_days: '', working_hours: '',
 }

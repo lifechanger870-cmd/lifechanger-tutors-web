@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { HomeButton } from '@/components/HomeButton'
 import { CheckCircle2 } from 'lucide-react'
 
 export function AuthShell({ children }: { children: ReactNode }) {
@@ -22,6 +23,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
       </aside>
       <main className="flex items-center justify-center bg-white px-5 py-12">
         <div className="w-full max-w-md">
+          <HomeButton label="Back to home" className="mb-6" />
           <a href="/" className="mb-8 flex items-center gap-3 lg:hidden">
             <img src="/logo.png" alt="LifeChanger Tutors" className="h-10 w-auto" />
             <span className="font-display text-lg font-extrabold text-navy">LifeChanger Tutors</span>

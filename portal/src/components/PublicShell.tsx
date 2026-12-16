@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { HomeButton } from '@/components/HomeButton'
 import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
 import { cn } from '@/lib/utils'
@@ -13,7 +14,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
         <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 sm:px-6">
           <a href="/" className="flex items-center gap-2"><img src="/logo.png" alt="LifeChanger Tutors" className="h-11 w-auto" /></a>
           <div className="flex-1" />
-          <a href="/" className="hidden text-sm font-semibold text-ink-muted hover:text-navy sm:inline">Home</a>
+          <HomeButton className="h-10" />
           <NavLink to="/tutors" className={link}>Find a tutor</NavLink>
           <NavLink to="/apply-tutor" className={link}>Teach with us</NavLink>
           {user ? (
@@ -28,7 +29,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">{children}</main>
       <footer className="border-t border-line bg-white py-6 text-center text-sm text-ink-muted">
-        LifeChanger Online Academy · 32 Rwangpam Street, Jos · 08061285313 · admin@lifechangertutors.com
+        A product of LifeChanger College of Advanced Studies · 32 Rwangpam Street, Jos · 08061285313 · admin@lifechangertutors.com
       </footer>
     </div>
   )

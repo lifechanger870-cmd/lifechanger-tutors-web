@@ -31,7 +31,7 @@ function Shell({ children }: { children: ReactNode }) {
 
 export default function ApplyTutor() {
   const [f, setF] = useState({
-    email: '', full_name: '', phone: '', city: 'Jos', state: 'Plateau', area: '', qualification: '', institution: '', bio: '',
+    email: '', full_name: '', phone: '', city: '', state: '', area: '', qualification: '', institution: '', bio: '',
     subjects: [] as string[], levels: [] as string[], experience_years: '', teaching_method: 'both' as TeachingMethod,
     rate_online: '', rate_physical: '', working_days: '', working_hours: '', bank_name: '', account_number: '', account_name: '', website: '',
   })
@@ -126,7 +126,7 @@ export default function ApplyTutor() {
               <Field label="Phone number"><Input required type="tel" autoComplete="tel" value={f.phone} onChange={(e) => set('phone', e.target.value)} placeholder="080…" /></Field>
               <Field label="Years of teaching experience"><Input type="number" min={0} max={60} value={f.experience_years} onChange={(e) => set('experience_years', e.target.value)} /></Field>
               <Field label="City / town"><Input required value={f.city} onChange={(e) => set('city', e.target.value)} /></Field>
-              <Field label="State"><Input required value={f.state} onChange={(e) => set('state', e.target.value)} /></Field>
+              <Field label="State / country"><Input required value={f.state} onChange={(e) => set('state', e.target.value)} /></Field>
               <Field label="Area (optional)" hint="Shown to students looking for home lessons, e.g. Rayfield"><Input value={f.area} onChange={(e) => set('area', e.target.value)} /></Field>
               <Field label="Photo of you (optional)" hint="A clear photo of your face, JPG or PNG, up to 5 MB"><Input type="file" accept="image/*" onChange={(e) => { const ok = pick(e.target.files?.[0], 'photo'); setPhoto(ok); if (!ok) e.target.value = '' }} /></Field>
             </CardBody>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { HomeButton } from '@/components/HomeButton'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   Award, Bell, BookOpen, CalendarClock, ClipboardList, CreditCard, FileText, LayoutDashboard, LogOut,
@@ -104,6 +105,7 @@ export function StudentLayout() {
           <button type="button" className="grid h-11 w-11 place-items-center rounded-xl border border-line lg:hidden" aria-label="Open menu" onClick={() => setOpen(true)}>
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
+          <HomeButton />
           <div className="flex-1" />
           <Link to="/student/notifications" className="relative grid h-11 w-11 place-items-center rounded-xl border border-line text-navy hover:bg-surface"
             aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}>

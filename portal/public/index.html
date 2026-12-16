@@ -617,7 +617,7 @@ label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14p
 <div class="orb" aria-hidden="true"><img src="photos/lc-group.webp" alt="" width="200" height="200"></div>
 <small>Private Tutors, Online or In Person</small>
 <h3>One-to-one lessons with tutors approved by the academy.</h3>
-<p>Search by subject, class and location in Jos. Book the hours you need and pay securely on the platform.</p>
+<p>Search by subject, class and location, anywhere in Nigeria or online. Book the hours you need and pay securely on the platform.</p>
 <div class="pr" style="font-size:clamp(26px,2.6vw,34px)">Book by the hour</div>
 <div class="pr2">Tutors are paid by the academy after each completed lesson.</div>
 <div class="bt"><a class="upill w" href="/tutors">Find a tutor</a><a class="upill o" href="/apply-tutor">Become a tutor</a></div>
@@ -723,8 +723,8 @@ label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14p
 
 <section class="us utut" style="padding-top:0" id="tutors-home">
 <div class="uw">
-<div class="uhd" data-rv><h2 class="serif">Find the right tutor <span class="ac">for your learning journey</span></h2><p>Online or in person in Jos. Every tutor is approved by the academy.</p></div>
-<form class="tbar" id="htForm" data-rv role="search" aria-label="Search tutors"><input type="search" id="htq" placeholder="Subject or tutor name, e.g. Chemistry" aria-label="Subject or tutor name"><select id="htm" aria-label="Lesson type"><option value="">Online or in person</option><option value="online">Online</option><option value="physical">In person (Jos)</option></select><button class="btn go" type="submit" style="background:var(--ua);color:#fff">Search</button></form>
+<div class="uhd" data-rv><h2 class="serif">Find the right tutor <span class="ac">for your learning journey</span></h2><p>Online from anywhere, or in person near you. Every tutor is approved by the academy.</p></div>
+<form class="tbar" id="htForm" data-rv role="search" aria-label="Search tutors"><input type="search" id="htq" placeholder="Subject or tutor name, e.g. Chemistry" aria-label="Subject or tutor name"><select id="htm" aria-label="Lesson type"><option value="">Online or in person</option><option value="online">Online</option><option value="physical">In person (anywhere)</option></select><button class="btn go" type="submit" style="background:var(--ua);color:#fff">Search</button></form>
 <div class="grid" id="homeTutors" data-stag style="margin-top:32px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))"></div>
 <p class="note" style="text-align:center">Ratings appear only from students who have had a lesson. <a href="/tutors">Search all tutors →</a></p>
 </div>
@@ -768,9 +768,18 @@ label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14p
 .tst figcaption .mono{display:grid;place-items:center;background:#0875D1;color:#fff;font-weight:800}
 .tst figcaption b{display:block}.tst figcaption small{color:var(--mute);font-size:14px}.tst .st{color:#F5A400;letter-spacing:2px}
 </style>
-<section class="us" id="testimonials" hidden>
+<style>
+.ach{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));margin-top:40px}
+.ach div{background:linear-gradient(150deg,#001D57,#0A4FA3);color:#fff;border-radius:24px;padding:26px 24px}
+.ach b{display:block;font:800 clamp(30px,3.2vw,42px)/1.05 'Plus Jakarta Sans',Inter,sans-serif;color:#8BE03A;letter-spacing:-.02em}
+.ach span{display:block;margin-top:8px;font-size:15px;color:#D6E4F5;line-height:1.5}
+.tst .invite{border-style:dashed;justify-content:center;align-items:flex-start;background:var(--soft)}
+.tst .invite h3{font:700 20px 'Plus Jakarta Sans',Inter,sans-serif}.tst .invite p{color:var(--mute);margin:0}
+</style>
+<section class="us" id="testimonials">
 <div class="uw">
-<div class="uhd"><h2 class="serif">What families <span class="ac">say about us</span></h2><p>Words from parents and students who learn with LifeChanger Tutors.</p></div>
+<div class="uhd" data-rv><h2 class="serif">Our achievements <span class="ac">and what families say</span></h2><p>What LifeChanger Tutors has achieved, in the words of the parents and students who learn with us.</p></div>
+<div class="ach" id="achList"></div>
 <div class="tst" id="tstList"></div>
 </div>
 </section>
@@ -787,7 +796,7 @@ label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14p
 <img src="photos/lc-backpack-hd2.webp" alt="A smiling student with his books" loading="lazy" width="1056" height="974" data-rv>
 <div data-rv>
 <h2>Contact us</h2>
-<p>Need more information? Talk to our team in Jos about courses, exam packages or tutors.</p>
+<p>Need more information? Talk to our team about courses, exam packages or tutors, wherever you are.</p>
 <span class="lb">Call us</span><a class="big" href="tel:+2348061285313">0806 128 5313</a><a class="big" href="tel:+2348080652279">0808 065 2279</a>
 <span class="lb">Email</span><a class="big" style="font-size:clamp(18px,1.8vw,22px)" href="mailto:admin@lifechangertutors.com">admin@lifechangertutors.com</a>
 <div class="bt"><a class="upill n" href="#contact">Send a message</a><a class="upill on" href="/register">Create your account</a></div>
@@ -879,7 +888,7 @@ dialog::backdrop{background:rgba(14,23,38,.5);backdrop-filter:blur(4px)}
 <form class="bar" id="tForm">
 <label class="f" style="flex:2 1 240px">Subject<input type="search" id="tq" placeholder="e.g. Chemistry, Calculus"></label>
 <label class="f">Level<select id="tl"><option value="">Any level</option><option>Primary</option><option>JSS</option><option>SSS</option><option>University</option></select></label>
-<label class="f">Lesson type<select id="tm"><option value="">Online or physical</option><option value="online">Online</option><option value="physical">Physical (Jos)</option></select></label>
+<label class="f">Lesson type<select id="tm"><option value="">Online or physical</option><option value="online">Online</option><option value="physical">Physical (in person)</option></select></label>
 <label class="f">Max hourly rate<select id="tr"><option value="0">Any</option><option value="4000">₦4,000</option><option value="5000">₦5,000</option><option value="7000">₦7,000</option></select></label>
 <label class="f">Sort by<select id="ts"><option value="rec">Recommended</option><option value="low">Lowest hourly rate</option><option value="high">Highest hourly rate</option><option value="exp">Most experienced</option></select></label>
 </form>
@@ -895,16 +904,16 @@ dialog::backdrop{background:rgba(14,23,38,.5);backdrop-filter:blur(4px)}
 <!-- ============ ABOUT ============ -->
 <style>.split{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(32px,6vw,96px);align-items:start}@media(max-width:900px){.split{grid-template-columns:1fr}}</style>
 <div data-view="about">
-<section class="ph"><div class="in"><span class="eyebrow">About us</span><h1>A real academy behind every lesson.</h1><p>LifeChanger Tutors is a product of LifeChanger Online Academy, Jos, Plateau State.</p></div></section>
+<section class="ph"><div class="in"><span class="eyebrow">About us</span><h1>A real academy behind every lesson.</h1><p>LifeChanger Tutors is a product of LifeChanger College of Advanced Studies.</p></div></section>
 <section class="band" style="padding-top:0"><div class="in split">
 <div style="display:grid;gap:20px;font-size:18px;color:var(--mute)">
 <div class="vis" id="visAbout" style="min-height:380px"><div class="glow"></div><img src="logo.png" alt="LifeChanger Tutors logo" style="position:relative;width:220px;background:#fff;border-radius:28px;padding:18px;box-shadow:var(--sh)"></div>
 <p>LifeChanger Tutors brings together three things students need most: a structured online curriculum, realistic examination practice, and access to qualified private tutors — online or in person.</p>
 <p>Our programmes run from Primary 1 through Junior and Senior Secondary School to undergraduate courses such as Algebra, Statistics, Calculus and Differential Equations. Candidates prepare for WAEC, NECO, JAMB/UTME, BECE, Common Entrance and IJMB.</p>
-<p>Parents can follow their children's progress, and every tutoring payment is handled centrally by the academy so families and tutors are both protected.</p>
+<p>Students learn from anywhere in Nigeria and around the world. Online lessons and in-person tutoring are not limited to Jos: you can book a tutor wherever you are. Every tutoring payment is handled centrally by the academy, so families and tutors are both protected.</p>
 </div>
 <div class="card" style="padding:32px;display:grid;gap:18px;position:sticky;top:110px">
-<h3 style="font-size:22px">LifeChanger Online Academy</h3>
+<h3 style="font-size:22px">LifeChanger College of Advanced Studies</h3><p style="margin-top:-10px;color:var(--mute);font-size:15px">LifeChanger Tutors is a product of the college.</p>
 <div><div style="font-size:13px;color:var(--mute)">Address</div><div>32, Rwangpam Street, Jos, Plateau State, Nigeria</div></div>
 <div><div style="font-size:13px;color:var(--mute)">Phone</div><div>08061285313 · 08080652279</div></div>
 <div><div style="font-size:13px;color:var(--mute)">Email</div><div>admin@lifechangertutors.com</div></div>
@@ -992,7 +1001,7 @@ dialog::backdrop{background:rgba(14,23,38,.5);backdrop-filter:blur(4px)}
 <div><h4>Tutoring</h4><a href="#tutors">Find a tutor</a><a href="/apply-tutor">Become a tutor</a><a href="#faq">Booking &amp; payments</a></div>
 <div><h4>Academy</h4><a href="#about">About us</a><a href="#contact">Contact</a><a href="/register">Register</a><a href="/verify">Verify a certificate</a></div>
 </div>
-<div class="in bot" style="display:flex"><span>© 2026 LifeChanger Online Academy · LifeChangerTutors.com</span><span>Our certificates confirm course completion with the academy; they are not WAEC, NECO or JAMB certificates.</span></div>
+<div class="in bot" style="display:flex"><span>© 2026 LifeChangerTutors.com · A product of LifeChanger College of Advanced Studies</span><span>Our certificates confirm course completion with the academy; they are not WAEC, NECO or JAMB certificates.</span></div>
 </footer>
 
 <script src="art.js"></script>
@@ -1010,10 +1019,10 @@ const addPhoto=(el,key,alt)=>{if(PHOTOS[key]&&el){el.classList.add('hasph');cons
 addPhoto($('#heroImg'),'hero','Student learning on a laptop with LifeChanger Tutors');addPhoto($('#visAbout'),'about','LifeChanger Online Academy');addPhoto($('#joinAside'),'join','Students learning');
 
 const progs=[
-{id:'primary',n:'Primary School',r:'Primary 1–6',s:'Mathematics, English, Verbal & Quantitative Reasoning',big:'P1–6',bg:'linear-gradient(135deg,#7BD62A,#3A7D00)'},
+{id:'primary',n:'Primary School',r:'Primary 1–6',s:'Mathematics, English, Verbal Reasoning, Quantitative Reasoning',big:'P1–6',bg:'linear-gradient(135deg,#7BD62A,#3A7D00)'},
 {id:'jss',n:'Junior Secondary',r:'JSS 1–3',s:'Mathematics, English, Basic Science, Digital Technology, Social Studies',big:'JSS',bg:'linear-gradient(135deg,#2E8FE6,#0753A0)'},
-{id:'sss',n:'Senior Secondary',r:'SS1–SS3',s:'Science, Commercial and Arts streams',big:'SSS',bg:'linear-gradient(135deg,#0A4FA3,#001D57)'},
-{id:'uni',n:'University',r:'Undergraduate',s:'Algebra, Statistics, Calculus, Differential Equations',big:'200L+',bg:'linear-gradient(135deg,#0875D1,#001D57)'},
+{id:'sss',n:'Senior Secondary',r:'SS1–SS3',s:'Mathematics, English, Biology, Physics, Chemistry, Economics, Commerce, Government, CRS',big:'SSS',bg:'linear-gradient(135deg,#0A4FA3,#001D57)'},
+{id:'uni',n:'University',r:'Undergraduate',s:'General Mathematics, General Physics, General Chemistry, Calculus, Statistics',big:'200L+',bg:'linear-gradient(135deg,#0875D1,#001D57)'},
 {id:'exam',n:'Exam Preparation',r:'WAEC · NECO · JAMB +',s:'Past questions, CBT practice and revision',big:'A+',bg:'linear-gradient(135deg,#60C000,#0875D1)'}];
 const SHOW=[
 ['l1','primary','Primary Education','Primary 1–6','Strong foundations in Mathematics, English and reasoning, taught one clear step at a time.','#courses','primary'],
@@ -1029,16 +1038,29 @@ if($('#progGrid'))$('#progGrid').innerHTML=progs.map(p=>`<a class="pcard" href="
 const C=[
 ['Mathematics','Primary 1–6','primary','Subject','Number work, fractions, measurement and problem solving for every primary class.','','12 ÷ 4'],
 ['English Language','Primary 1–6','primary','Subject','Phonics, reading comprehension, grammar and composition.','','Aa'],
-['Verbal & Quantitative Reasoning','Primary 4–6','primary','Package','Reasoning skills for Common Entrance and secondary school entry.','Common Entrance','A → B'],
+['Verbal Reasoning','Primary 4–6','primary','Subject','Word relationships, analogies, codes and vocabulary for Common Entrance.','Common Entrance','A → B'],
+['Quantitative Reasoning','Primary 4–6','primary','Subject','Number patterns, sequences and problem solving for Common Entrance.','Common Entrance','2, 4, 8'],
 ['Basic Science','JSS 1–3','jss','Subject','Living things, energy, matter and simple experiments explained step by step.','BECE','H₂O'],
 ['Digital Technology','JSS 1–3','jss','Subject','Computer basics, internet safety and early coding concepts.','','</>'],
 ['Mathematics','JSS 1–3','jss','Subject','Algebra, geometry and statistics building up to the BECE.','BECE','x + y'],
+['English Language','JSS 1–3','jss','Subject','Grammar, comprehension, summary and essay writing for the BECE.','BECE','Aa'],
+['Social Studies','JSS 1–3','jss','Subject','Family, culture, citizenship and national values in Nigeria.','BECE','🌍'],
+['Mathematics','SS1–SS3','sss','Subject','Algebra, trigonometry, statistics and calculus for WAEC, NECO and JAMB.','WAEC','sin θ'],
+['English Language','SS1–SS3','sss','Subject','Comprehension, summary, essay and oral English for WAEC, NECO and JAMB.','WAEC','Aa'],
+['Biology','SS1–SS3','sss','Subject','Cells, genetics, ecology and human physiology with diagrams.','WAEC','DNA'],
 ['Physics','SS1–SS3','sss','Subject','Mechanics, waves, electricity and modern physics with worked calculations.','WAEC','F = ma'],
 ['Chemistry','SS1–SS3','sss','Subject','Atomic structure, stoichiometry, organic chemistry and practicals.','WAEC','NaCl'],
 ['Further Mathematics','SS1–SS3','sss','Subject','Matrices, calculus, vectors and statistics for science students.','WAEC','Σ xᵢ'],
 ['Financial Accounting','SS1–SS3','sss','Subject','Books of accounts, final accounts and partnership for commercial students.','NECO','Dr | Cr'],
+['Economics','SS1–SS3','sss','Subject','Demand and supply, money, national income and the Nigerian economy.','WAEC','S = D'],
+['Commerce','SS1–SS3','sss','Subject','Trade, banking, insurance, transport and business organisations.','WAEC','₦'],
+['Government','SS1–SS3','sss','Subject','Constitutions, arms of government, elections and Nigerian political history.','WAEC','⚖'],
+['Christian Religious Studies','SS1–SS3','sss','Subject','Old and New Testament themes and their moral lessons.','WAEC','CRS'],
 ['Literature in English','SS1–SS3','sss','Subject','Prose, drama and poetry set texts with essay guidance.','WAEC','“ ”'],
 ['Science Stream Package','SS1–SS3','sss','Package','Maths, English, Physics, Chemistry and Biology together.','','5 in 1'],
+['General Mathematics','100 Level','uni','Subject','Sets, functions, sequences, trigonometry and an introduction to calculus.','','f(x)'],
+['General Physics','100 Level','uni','Subject','Mechanics, heat, waves, electricity and magnetism for first-year students.','','F = ma'],
+['General Chemistry','100 Level','uni','Subject','Atomic structure, bonding, stoichiometry and an introduction to organic chemistry.','','NaCl'],
 ['Calculus','200 Level','uni','Subject','Limits, differentiation, integration and applications.','','∫ f(x)dx'],
 ['Statistics','200 Level','uni','Subject','Probability, distributions, estimation and hypothesis testing.','','σ²'],
 ['Differential Equations','400 Level','uni','Subject','First and higher-order ODEs, Laplace transforms and series solutions.','','dy/dx'],
@@ -1047,7 +1069,7 @@ const C=[
 ['IJMB Foundation','Exam candidates','exam','Exam','A-level style preparation for direct entry into 200 level.','IJMB','IJMB']
 ].map(([t,l,p,ty,d,e,sym],k)=>({t,l,p,ty,d,e,sym,k}));
 const TINT={primary:['#EEF6E4','#2F6B00'],jss:['#E6F0FA','#0765B5'],sss:['#ECEBE6','#0E1726'],uni:['#E9EEF6','#0E1726'],exam:['#EEF6E4','#2F6B00']};
-const TOP={'Mathematics':['Numbers','Fractions','Algebra','Geometry'],'English Language':['Grammar','Comprehension','Writing'],'Verbal & Quantitative Reasoning':['Analogies','Number patterns','Puzzles'],'Basic Science':['Living things','Energy','Matter'],'Digital Technology':['Computers','Internet safety','Coding'],'Physics':['Mechanics','Waves','Electricity'],'Chemistry':['Atoms','Stoichiometry','Organic'],'Further Mathematics':['Matrices','Vectors','Calculus'],'Financial Accounting':['Ledgers','Final accounts','Partnership'],'Literature in English':['Prose','Drama','Poetry'],'Science Stream Package':['Maths','Physics','Chemistry','Biology'],'Calculus':['Limits','Differentiation','Integration'],'Statistics':['Probability','Distributions','Testing'],'Differential Equations':['ODEs','Laplace','Series'],'JAMB UTME Preparation':['Use of English','CBT mocks'],'WAEC / NECO Revision':['Past questions','Practice papers'],'IJMB Foundation':['A-level','Direct entry']};
+const TOP={'Mathematics':['Numbers','Fractions','Algebra','Geometry'],'English Language':['Grammar','Comprehension','Writing'],'Verbal Reasoning':['Analogies','Codes','Vocabulary'],'Quantitative Reasoning':['Number patterns','Sequences','Puzzles'],'Social Studies':['Culture','Citizenship','National values'],'Biology':['Cells','Genetics','Ecology'],'Economics':['Demand & supply','Money','National income'],'Commerce':['Trade','Banking','Insurance'],'Government':['Constitution','Elections','Federalism'],'Christian Religious Studies':['Old Testament','New Testament','Moral lessons'],'General Mathematics':['Sets','Functions','Trigonometry'],'General Physics':['Mechanics','Heat','Electricity'],'General Chemistry':['Atoms','Bonding','Organic'],'Basic Science':['Living things','Energy','Matter'],'Digital Technology':['Computers','Internet safety','Coding'],'Physics':['Mechanics','Waves','Electricity'],'Chemistry':['Atoms','Stoichiometry','Organic'],'Further Mathematics':['Matrices','Vectors','Calculus'],'Financial Accounting':['Ledgers','Final accounts','Partnership'],'Literature in English':['Prose','Drama','Poetry'],'Science Stream Package':['Maths','Physics','Chemistry','Biology'],'Calculus':['Limits','Differentiation','Integration'],'Statistics':['Probability','Distributions','Testing'],'Differential Equations':['ODEs','Laplace','Series'],'JAMB UTME Preparation':['Use of English','CBT mocks'],'WAEC / NECO Revision':['Past questions','Practice papers'],'IJMB Foundation':['A-level','Direct entry']};
 function courseCard(c){return `<article class="sjc"><a class="im" href="#courses" data-q="${esc(c.t)}">${PHOTOS['c:'+c.t]?`<img src="${esc(PHOTOS['c:'+c.t])}" alt="${esc(c.t)}">`:subjectArt(c.t)}<span class="lv">${esc(c.l)}</span></a><h3>${esc(c.t)}</h3><div class="tg2">${(TOP[c.t]||[]).map(t=>`<span>${esc(t)}</span>`).join('')}</div><div class="ft2"><span style="font-size:13px;font-weight:600;color:var(--gt)">${{Subject:'Single subject',Package:'Package',Exam:'Exam prep'}[c.ty]}${c.e?' · '+c.e:''}</span><a class="btn dk" href="/student/browse">Enroll</a></div></article>`}
 const SUBJ=[['Mathematics','Algebra · Calculus · Geometry','Mathematics'],['English Language','Writing · Grammar · Literature','English Language'],['Sciences','Physics · Chemistry · Biology','SS1–SS3'],['Business & Commerce','Accounting · Commerce · Marketing','Financial Accounting'],['Arts & Humanities','Literature · Government · CRS','Literature'],['Digital Technology','Computers · Internet safety · Coding','Digital Technology'],['University Mathematics','Calculus · Statistics · Differential Equations','200 Level'],['Exam Preparation','WAEC · NECO · JAMB · BECE','Exam']];
 $('#homeCourses').innerHTML=SUBJ.map(([t,tags,q])=>`<a class="sjc" href="#courses" data-q="${esc(q)}"><span class="im">${PHOTOS['s:'+t]?`<img src="${esc(PHOTOS['s:'+t])}" alt="${esc(t)}" loading="lazy">`:subjectArt(t)}<i class="upl" aria-hidden="true"></i></span><b class="usj">${esc(t)}</b><span class="utp">${esc(tags)}</span></a>`).join('');
@@ -1078,7 +1100,7 @@ $('#cChips').addEventListener('click',e=>{const b=e.target.closest('button');if(
 const plans=[{n:'Monthly',p:5000,per:'per month',f:['Full access for 1 month','Video lessons and PDF notes','Quizzes and CBT practice']},{n:'Termly',p:10000,per:'for 3 months',best:1,f:['Full access for a whole term','Everything in Monthly','Save ₦5,000 compared with monthly']},{n:'Annual',p:35000,per:'per year',f:['12 months of access','Everything in Termly','Best for the full school year']}];
 $('#planGrid').innerHTML=plans.map(p=>`<div class="plan${p.best?' best':''}">${p.best?'<span class="tag">Most popular</span>':''}<h3>${p.n}</h3><div class="pr">${naira(p.p)}</div><span class="per">${p.per}</span><ul>${p.f.map(x=>`<li>${x}</li>`).join('')}</ul><a class="btn ${p.best?'go':'dk'}" style="margin-top:auto" href="/student/subscriptions">Choose ${p.n}</a></div>`).join('');
 
-const faqs=[['What is the difference between online courses and private tutoring?','Online courses are recorded lessons, notes and quizzes you study at your own pace. Private tutoring is a live one-to-one lesson with a tutor, online or in person, booked and paid by the hour.'],['How much does it cost?','Plans are ₦5,000 monthly, ₦10,000 per term (3 months) or ₦35,000 per year. Exam preparation packages and tutor hourly rates are priced separately.'],['How do tutor payments work?','You pay LifeChanger Tutors through Paystack. The tutor is paid by the academy after the session is completed, which protects both families and tutors.'],['Can a tutor come to my home?','Yes. Many tutors offer physical lessons in parts of Jos. Choose "Physical" when booking and add the address or meeting point.'],['Can I register my child?','Yes. On the Register page choose “My child”, enter your details and your child’s, and pick a username for them. Each child gets their own student portal and their own payments, and you can register all your children with the same email. Your child logs in with the username on your phone, and you can log in the same way any time to see their lessons, CBT results and payments.'],['Are your certificates official exam certificates?','No. Our certificates confirm course completion with LifeChanger Online Academy. Official results come only from WAEC, NECO, JAMB and other examination bodies.']];
+const faqs=[['What is the difference between online courses and private tutoring?','Online courses are recorded lessons, notes and quizzes you study at your own pace. Private tutoring is a live one-to-one lesson with a tutor, online or in person, booked and paid by the hour.'],['How much does it cost?','Plans are ₦5,000 monthly, ₦10,000 per term (3 months) or ₦35,000 per year. Exam preparation packages and tutor hourly rates are priced separately.'],['How do tutor payments work?','You pay LifeChanger Tutors through Paystack. The tutor is paid by the academy after the session is completed, which protects both families and tutors.'],['Can a tutor come to my home?','Yes. In-person lessons are not limited to Jos: you can book a tutor anywhere in Nigeria or abroad, wherever a tutor near you offers physical lessons. Search by your city, choose "Physical" when booking and add the address or meeting point. Online lessons work from anywhere in the world.'],['Can I register my child?','Yes. On the Register page choose “My child”, enter your details and your child’s, and pick a username for them. Each child gets their own student portal and their own payments, and you can register all your children with the same email. Your child logs in with the username on your phone, and you can log in the same way any time to see their lessons, CBT results and payments.'],['Are your certificates official exam certificates?','No. Our certificates confirm course completion with LifeChanger Online Academy. Official results come only from WAEC, NECO, JAMB and other examination bodies.']];
 renderFaqs(faqs);
 
 /* phone demo */
@@ -1113,7 +1135,12 @@ function examCard(x){
 function renderExams(list){$('#examGrid').innerHTML=list.length?list.map(examCard).join(''):'<div class="empty"><h3>New exam sessions are coming soon</h3><p><a href="#contact">Contact us</a> to hear when registration opens.</p></div>';
  const priced=list.some(x=>(x.packages||[]).some(p=>p.price_kobo!=null));$('#examNote').hidden=priced}
 function renderFaqs(list){$('#faq').hidden=!list.length;$('#faqList').innerHTML=list.map(([q,a],i)=>`<details${i?'':' open'}><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}
-function renderTestimonials(list){$('#testimonials').hidden=!list.length;$('#tstList').innerHTML=list.map(t=>`<figure><blockquote>${esc(t.quote)}</blockquote>${t.rating?`<span class="st" aria-label="${t.rating} out of 5 stars">${'★'.repeat(t.rating)}</span>`:''}<figcaption>${t.photo_url?`<img src="${esc(t.photo_url)}" alt="" loading="lazy">`:`<span class="mono">${esc(ini(t.name))}</span>`}<span><b>${esc(t.name)}</b>${t.role?`<small>${esc(t.role)}</small>`:''}</span></figcaption></figure>`).join('')}
+const ACH_DEFAULT=[{value:'P1 – 400L',label:'Every class from Primary 1 to university, on one platform'},{value:'6',label:'Exam bodies covered: WAEC, NECO, JAMB, BECE, Common Entrance and IJMB'},{value:'Anywhere',label:'Online lessons worldwide, and in-person tutors near you'}];
+function renderAchievements(list){$('#achList').hidden=!list.length;$('#achList').innerHTML=list.map(a=>`<div><b>${esc(a.value)}</b><span>${esc(a.label)}</span></div>`).join('')}
+renderAchievements(ACH_DEFAULT);
+const TST_INVITE='<figure class="invite"><h3>Share your LifeChanger story</h3><p>Have you or your child learned with us? Tell us how it went and we may feature your words here.</p><a class="btn dk" href="#contact" data-topic="Something else" data-msg="I would like to share my experience with LifeChanger Tutors: ">Share your story</a></figure>';
+function renderTestimonials(list){$('#tstList').innerHTML=(list.length?'':TST_INVITE)+list.map(t=>`<figure><blockquote>${esc(t.quote)}</blockquote>${t.rating?`<span class="st" aria-label="${t.rating} out of 5 stars">${'★'.repeat(t.rating)}</span>`:''}<figcaption>${t.photo_url?`<img src="${esc(t.photo_url)}" alt="" loading="lazy">`:`<span class="mono">${esc(ini(t.name))}</span>`}<span><b>${esc(t.name)}</b>${t.role?`<small>${esc(t.role)}</small>`:''}</span></figcaption></figure>`).join('')}
+renderTestimonials([]);
 function renderAnnouncement(list){const a=(list||[]).find(x=>{try{return sessionStorage.getItem('lct-ann-'+x.id)!=='hidden'}catch{return true}});const bar=$('#annBar');
  if(!a){bar.innerHTML='';return}
  bar.innerHTML=`<div class="ann ${esc(a.tone||'info')}" role="status"><span>${esc(a.message)}</span>${a.link_text?`<a href="${esc(safeUrl(a.link_url))}">${esc(a.link_text)} →</a>`:''}<button type="button" aria-label="Close announcement">×</button></div>`;
@@ -1122,6 +1149,7 @@ renderExams(ex.map(([n,w,d])=>({name:n,audience:w,description:d,status:'open',su
 api({action:'site_content'}).then(c=>{
  if(Array.isArray(c.exams))renderExams(c.exams);
  if(Array.isArray(c.faqs))renderFaqs(c.faqs.map(f=>[f.q,f.a]));
+ if(Array.isArray(c.achievements)&&c.achievements.length)renderAchievements(c.achievements);
  if(Array.isArray(c.testimonials))renderTestimonials(c.testimonials);
  if(Array.isArray(c.announcements))renderAnnouncement(c.announcements);
  window.lctReveal&&window.lctReveal();

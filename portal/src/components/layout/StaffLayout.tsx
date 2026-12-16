@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { HomeButton } from '@/components/HomeButton'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { BookUser, GraduationCap, LogOut, Menu, ShieldCheck, Presentation, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
@@ -58,6 +59,7 @@ export function StaffLayout({ portal, title, badge, nav }: { portal: Portal; tit
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-white/90 px-4 py-3 backdrop-blur sm:px-6">
             <button type="button" className="grid h-11 w-11 place-items-center rounded-xl border border-line lg:hidden" aria-label="Open menu" onClick={() => setOpen(true)}><Menu className="h-5 w-5" /></button>
+            <HomeButton />
             <span className="rounded-full bg-navy px-3 py-1 text-xs font-bold text-white">{badge}</span>
             <div className="flex-1" />
             <span className="flex items-center gap-3">

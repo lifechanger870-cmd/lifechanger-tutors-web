@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { CalendarDays, ExternalLink, HelpCircle, ImagePlus, Megaphone, MessageSquareQuote, Pencil, Plus, Trash2, Trophy } from 'lucide-react'
+import { Award, CalendarDays, ExternalLink, HelpCircle, ImagePlus, Megaphone, MessageSquareQuote, Pencil, Plus, Trash2, Trophy } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { uploadFile, useAdminWrite } from '@/hooks/adminQueries'
@@ -18,6 +18,7 @@ interface SiteExam { id: string; name: string; audience: string | null; descript
   registration_closes: string | null; classes_start: string | null; exam_starts: string | null; exam_ends: string | null; subjects: string[]; sort_order: number; is_published: boolean }
 interface SitePackage { id: string; exam_id: string; name: string; subjects: string[]; subjects_note: string | null; features: string[]; duration: string | null
   price_kobo: number | null; price_note: string | null; is_featured: boolean; sort_order: number; is_published: boolean }
+interface Achievement { id: string; value: string; label: string; sort_order: number; is_published: boolean }
 interface Testimonial { id: string; name: string; role: string | null; quote: string; photo_url: string | null; rating: number | null; sort_order: number; is_published: boolean }
 interface Announcement { id: string; message: string; link_text: string | null; link_url: string | null; tone: 'info' | 'success' | 'urgent'; starts_at: string | null; ends_at: string | null; is_active: boolean; created_at: string }
 interface Faq { id: string; question: string; answer: string; sort_order: number; is_published: boolean }
@@ -235,6 +236,52 @@ function ConfirmDelete({ what, busy, onCancel, onConfirm }: { what?: string; bus
   )
 }
 
+// ───────────── achievements ─────────────
+type AchDraft = { id?: string; value: string; label: string; sort_order: string; is_published: boolean }
+function AchievementsTab() {
+  const q = useSite<Achievement>('site_achievements', 'sort_order')
+  const { save, remove, busy } = useSaver()
+  const [d, setD] = useState<AchDraft | null>(null)
+  const [del, setDel] = useState<AchDraft | null>(null)
+  const submit = (ev: FormEvent) => {
+    ev.preventDefault(); if (!d) return
+    save('site_achievements', d.id, { value: d.value.trim(), label: d.label.trim(), sort_order: Number(d.sort_order) || 0, is_published: d.is_published }, () => setD(null))
+  }
+  if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
+  if (q.isLoading) return <Skeleton className="h-60" />
+  const list = q.data ?? []
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-ink-muted">The big numbers in the “Our achievements” section on the homepage, e.g. “500+ students taught” or “98% WAEC pass rate”. Only add results you can stand behind.</p>
+        <Button onClick={() => setD({ value: '', label: '', sort_order: String((list.length + 1) * 10), is_published: true })}><Plus className="h-4 w-4" />Add achievement</Button>
+      </div>
+      {list.length === 0 ? <EmptyState icon={Award} title="No achievements yet" body="The website shows three facts about the platform until you add your own." /> : (
+        <Card className="divide-y divide-line">{list.map((a) => (
+          <div key={a.id} className="flex items-center gap-3 p-4">
+            <span className="w-24 shrink-0 font-display text-xl font-extrabold text-leaf">{a.value}</span>
+            <p className="min-w-0 flex-1 text-sm text-ink">{a.label}{!a.is_published && <Badge tone="grey" className="ml-2">Hidden</Badge>}</p>
+            <Button variant="outline" size="sm" onClick={() => setD({ id: a.id, value: a.value, label: a.label, sort_order: String(a.sort_order), is_published: a.is_published })}><Pencil className="h-4 w-4" />Edit</Button>
+          </div>))}</Card>
+      )}
+      <Dialog open={!!d} onClose={() => setD(null)} title={d?.id ? 'Edit achievement' : 'Add an achievement'}>
+        {d && (
+          <form onSubmit={submit} className="space-y-4">
+            <Field label="Big number or short text" hint="e.g. 500+, 98%, 12 years"><Input required maxLength={20} value={d.value} onChange={(v) => setD({ ...d, value: v.target.value })} /></Field>
+            <Field label="What it means"><Input required maxLength={120} value={d.label} onChange={(v) => setD({ ...d, label: v.target.value })} placeholder="Students taught since 2020" /></Field>
+            <div className="grid grid-cols-2 items-end gap-3">
+              <Field label="Order" hint="Smaller numbers come first."><Input type="number" value={d.sort_order} onChange={(v) => setD({ ...d, sort_order: v.target.value })} /></Field>
+              <Check checked={d.is_published} onChange={(v) => setD({ ...d, is_published: v })}>Show on the website</Check>
+            </div>
+            <Actions onCancel={() => setD(null)} busy={busy} onDelete={d.id ? () => setDel(d) : undefined} />
+          </form>
+        )}
+      </Dialog>
+      <ConfirmDelete what={del ? `“${del.value}”` : undefined} busy={busy} onCancel={() => setDel(null)} onConfirm={() => del?.id && remove('site_achievements', del.id, () => { setDel(null); setD(null) })} />
+    </div>
+  )
+}
+
 // ───────────── testimonials ─────────────
 type TDraft = { id?: string; name: string; role: string; quote: string; photo_url: string; rating: string; sort_order: string; is_published: boolean }
 function TestimonialsTab() {
@@ -255,7 +302,7 @@ function TestimonialsTab() {
         <p className="text-sm text-ink-muted">Real words from parents and students, shown on the homepage. Please only add quotes you have permission to use.</p>
         <Button onClick={() => setD({ name: '', role: '', quote: '', photo_url: '', rating: '5', sort_order: String((list.length + 1) * 10), is_published: true })}><Plus className="h-4 w-4" />Add testimonial</Button>
       </div>
-      {list.length === 0 ? <EmptyState icon={MessageSquareQuote} title="No testimonials yet" body="The section stays hidden on the website until you add one." /> : (
+      {list.length === 0 ? <EmptyState icon={MessageSquareQuote} title="No testimonials yet" body="Until you add one, the website invites families to share their story. Only add real words from real parents or students, with their permission." /> : (
         <div className="grid gap-4 md:grid-cols-2">{list.map((t) => (
           <Card key={t.id} className="p-5">
             <div className="flex items-start gap-3">
@@ -410,6 +457,7 @@ function FaqTab() {
 // ───────────── page ─────────────
 const TABS = [
   { key: 'exams', label: 'Exam preparation', icon: Trophy, el: <ExamsTab /> },
+  { key: 'achievements', label: 'Achievements', icon: Award, el: <AchievementsTab /> },
   { key: 'testimonials', label: 'Testimonials', icon: MessageSquareQuote, el: <TestimonialsTab /> },
   { key: 'announcements', label: 'Announcements', icon: Megaphone, el: <AnnouncementsTab /> },
   { key: 'faq', label: 'FAQ', icon: HelpCircle, el: <FaqTab /> },
